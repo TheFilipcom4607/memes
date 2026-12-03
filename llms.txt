@@ -1,6 +1,6 @@
 # memes.thefilip.com
 
-A free meme maker (browser editor) and a free meme API that turns a URL into a meme image — a spiritual successor to memegen (https://github.com/jacebrowning/memegen). Built by TheFilip. No watermark, no account, no ads, no API key.
+A free meme maker (browser editor) and a free meme API that turns a URL into a meme image — a spiritual successor to memegen (https://github.com/jacebrowning/memegen). Made by TheFilip (https://thefilip.com). No watermark, no account, no ads, no API key.
 
 ## Editor
 
@@ -20,5 +20,6 @@ https://memes.thefilip.com/docs — the whole API is a URL:
 
 ## More
 
-- Source and self-hosting: https://github.com/TheFilipcom4607/memes
+- GitHub: https://github.com/TheFilipcom4607/memes (source, issues, self-hosting in the README)
+- Made by TheFilip: https://thefilip.com
 - Template list: https://memes.thefilip.com/api/templates (JSON)
