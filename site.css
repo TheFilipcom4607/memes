@@ -32,6 +32,12 @@ nav .wrap { display: flex; align-items: center; gap: 18px; height: 50px; }
 nav .logo { font-weight: 700; font-size: 16px; color: var(--text); margin-right: auto; }
 nav a { color: var(--muted); }
 nav a:hover, nav a.on { color: var(--text); text-decoration: none; }
+nav a.gh {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px;
+  border: 1px solid #30333a; border-radius: 6px; background: #222429; color: var(--text); font-size: 13.5px; font-weight: 600;
+}
+nav a.gh:hover { background: #2b2e34; }
+nav a.gh svg { width: 16px; height: 16px; fill: currentColor; }
 
 h1 { font-size: 34px; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
 h2 { font-size: 20px; margin: 44px 0 12px; }
