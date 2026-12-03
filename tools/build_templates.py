@@ -155,6 +155,87 @@ IMGFLIP_OVERRIDES.update({code: {"boxes": boxes} for code, boxes in {
     "2qkodw": [[0.02, 0.02, 0.96, 0.15], [0.15, 0.655, 0.7, 0.1]],  # Millionaire: the question
     "7hyh5e": [[0.09, 0.02, 0.89, 0.27, 0, "left", "black", "none", "thin", PANEL]],  # Cat looks inside: greentext
 }.items()})
+# example text for popular templates, one entry per text box (imgflip's API has
+# none); several reused from the docs page's example memes
+EXAMPLES = {
+    "3lmzyx": ["buy a custom domain", "ME"],  # UNO draw 25
+    "3oevdk": ["for your financial support"],  # the image already says "I am once again asking"
+    "3pdf2w": ["i am once again asking", "for your financial support"],
+    "5c7lwq": ["we'll rewrite it later", "we'll rewrite it later, right?", "we'll rewrite it later, right?"],
+    "2odckz": ["monday mornings"],
+    "1c1uej": ["waiting for my d4kc to arrive", "day one", "day nine"],
+    "2fm6x": ["me waiting for the build to finish", "still waiting"],
+    "54hjww": ["a funny meme", "SHOUT-OUT ON THE HOME PAGE", "email me\nfm@thefilip.com"],
+    "345v97": ["your app is slop", "you dont have to use it"],
+    "21uy0f": ["y'all got any more of that", "paid time off"],
+    "9ehk": ["can we fix the flaky test first?", "*SLAP*"],
+    "145qvv": ["PEOPLE IN THE EU", "everyone else when ai"],
+    "72epa9": ["me pushing to main on friday"],
+    "3gdsh1": ["me, mid-deploy", "'the database is under attack'"],
+    "46hhvr": ["a new side project", "me", "my actual deadlines", "all my other side projects"],
+    "1b42wl": ["me", "*writes 2,000 lines with no tests*", "why would it have bugs?"],
+    "8d317n": ["when the tests pass on the first run", "absolute cinema"],
+    "2xscjb": ["i do open source for the experience", "you guys are getting paid?"],
+    "43a45p": ["2015: reads the error message", "fixes it in one try", "2026: asks ai", "fixes it in one try"],
+    "1wz1x": ["this is where i would put my domain for this project", "if i had one"],
+    "wxica": ["this is fine", "prod is down"],
+    "64sz4u": ["no bitches??"],
+    "gk5el": ["when the demo works", "and nobody knows why"],
+    "4pn1an": ["they don't know i wrote this in excel"],
+    "19vcz0": ["expert: this legacy code is priceless", "best i can do is a one-line comment"],
+    "8tw3vb": ["just deploy it", "deploy with a canary, a runbook and 4 approvals", "just deploy it"],
+    "1tl71a": ["i bet he's thinking about other women", "if a fly loses its wings, is it a walk?"],
+    "2gnnjh": ["when you roast the code and its author joins the call"],
+    "2tzo2k": ["friday change requests", "me", "the release"],
+    "38el31": ["she leaves me on read", "i text 'hey' again", "she replies 'k'", "i book us concert tickets"],
+    "3eqjd8": ["the frontend", "the backend", "the config file"],
+    "3i7p": ["the 5-minute fix in my head", "*imagination*"],
+    "2oo7h0": ["one 'quick' config change", "three weeks of incidents"],
+    "m78d": ["print", "console.log", "debugger", "deleting the code"],
+    "29v4rt": ["javascript", "typescript"],
+    "2reqtg": ["me", "the prod outage", "*restarts it*"],
+    "1e7ql7": ["me: i'll save this money", "me to me: buy the keyboard"],
+    "1w7ygt": ["me: minding my business", "someone: 'we need to talk'", "*inhales*", "AAAAAAA"],
+    "1nck6k": ["a 9am meeting", "the 2am deploy"],
+    "24zoa8": ["updating the readme", "shipping on a friday"],
+    "434i5j": ["my weekend plans", "the production incident"],
+    "2eeunw": ["mystery bug", "let's see who you really are", "me, last week", "i knew it"],
+    "58eyvu": ["opens a pr at 5pm", "where reviewers?"],
+    "3po4m7": ["me", "my unread emails"],
+    "4acd7j": ["when someone else's code breaks", "and mine is untouched"],
+    "3kwur5": ["all my homies hate", "merge conflicts"],
+    "1tkjq9": ["frontend blaming backend", "backend blaming frontend"],
+    "3vfrmx": ["me: all tests pass", "the flaky test in ci:"],
+    "1op9wy": ["'we're going to rewrite this from scratch'", "*goosebumps*"],
+    "3nx72a": ["me, deleting the 200-line 'fix'", "the 2-line fix that worked"],
+    "2kbn1e": ["me: skips writing tests", "the bug: shows up in prod", "*surprised*"],
+    "1qg8fp": ["adobe flash", "internet explorer", "your favorite framework"],
+    "27qxmb": ["after deleting one line of css", "i'm something of a scientist myself"],
+    "1bhw": ["grandma finds the internet", "'how do i print my facebook'"],
+    "1itoun": ["me explaining the outage timeline", "and how it was definitely dns"],
+    "65939r": ["no bitches?"],
+    "1yxkcp": ["me at 2am", "'one more episode'"],
+    "7b51kw": ["don't look now, but", "a second failing test has just hit"],
+    "2cjr7j": ["is this observability?", "a console.log", "junior dev"],
+    "1iruch": ["writing tests", "shipping on friday"],
+    "5o32tt": ["you test in prod", "i test in prod but call it a canary", "we are not the same"],
+    "bwu6w": ["me staring at the flaky test", "c'mon do something"],
+    "39t1o": ["found the same bug in a coworker's pr", "that i 'fixed' last month"],
+    "54d9lj": ["rewriting it in rust", "shipping the feature", "me after one rust tutorial"],
+    "21tqf4": ["the bug was in your code"],
+    "hmt3v": ["steals one fry", "look at me, i'm the lunch now"],
+    "8k0sa": ["someone: 'can we ship today?'", "ship it, we must not"],
+    "44eggm": ["my production incident", "our production incident"],
+    "hlmst": ["asks one question in the meeting", "look at me, i'm the tech lead now"],
+    "grr": ["we're about to crash!!", "i've never seen star wars"],
+    "5youx3": ["overthinking"],  # the baked text says "when I'm in a ___ competition"
+}
+for code, ex in EXAMPLES.items():
+    IMGFLIP_OVERRIDES.setdefault(code, {})["ex"] = ex
+# memegen's own example texts that plug memegen itself: replace them
+MEMEGEN_EXAMPLES = {
+    "patrick": ["why don't we take all the bugs", "and push them somewhere else"],
+}
 # memegen templates that need a new id (handed to an override above) or a name
 # that tells them apart from the imgflip version: id -> (new id, new name)
 MEMEGEN_RENAME = {
@@ -246,6 +327,8 @@ def memegen():
             out[-1]["anim"] = MEMEGEN_GIF.format(t["id"])
         if t["id"] in MEMEGEN_RENAME:
             out[-1]["id"], out[-1]["name"] = MEMEGEN_RENAME[t["id"]]
+        if out[-1]["id"] in MEMEGEN_EXAMPLES:
+            out[-1]["ex"] = MEMEGEN_EXAMPLES[out[-1]["id"]]
     print(f"memegen: {len(out)}")
     return out
 
