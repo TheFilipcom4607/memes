@@ -80,6 +80,12 @@ const MEMES = [
   ['touch', 'am i writing bad code?', 'no, it’s the compiler that’s wrong'],
   ['right', 'tech lead', 'intern', 'we’ll rewrite it later', 'we’ll rewrite it later, right?', 'we’ll rewrite it later, right?'],
   ['reveal', 'mystery bug', 'let’s see who you really are', 'me, last week', 'i knew it'],
+  ['success', 'it compiled 🎉', 'on the first try'],
+  ['stonks', 'emoji support shipped 📈', 'stonks'],
+  ['aag', 'the api renders emoji now', 'aliens 👽'],
+  ['gb', 'print', 'console.log', 'debugger', '🔥 deleting the code 🔥'],
+  ['pooh', 'plain text memes', 'emoji memes 💪'],
+  ['fry', 'not sure if emoji', 'or tofu boxes 🤔'],
 ];
 
 // memes about my other projects: these get a link to the project under the quick start image
