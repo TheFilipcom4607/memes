@@ -48,14 +48,21 @@ function base64(bytes) {
   return btoa(s);
 }
 
+// no emoji shaping here (opentype.js applies no GSUB for these), so emoji
+// sequences render as their parts; skin tones would add a stray swatch and
+// keycaps a stray box, so those modifiers are dropped instead
+const EMOJI_MODIFIERS = /[\u20E3\u{1F3FB}-\u{1F3FF}]/gu;
+
 // text layers -> SVG elements
 async function textElements(layers, fetchFn) {
   let body = '';
   for (const L of layers) {
     if (L.hidden) continue;
-    const text = core.transformText(L);
+    const text = core.transformText(L).replace(EMOJI_MODIFIERS, '');
     const stack = await fontStack(L.font, L.weight, text, fetchFn);
-    const { size, lines } = core.layoutText(L, (s) => (str) => stack.measure(str, s));
+    // transform: 'none', the text is already transformed (layoutText would
+    // otherwise re-derive it from L.text, unstripped)
+    const { size, lines } = core.layoutText({ ...L, text, transform: 'none' }, (s) => (str) => stack.measure(str, s));
     let g = '';
     if (L.fillOn) g += `<rect x="${n(-L.w / 2)}" y="${n(-L.h / 2)}" width="${n(L.w)}" height="${n(L.h)}" fill="${esc(L.fill)}"/>`;
     if (lines.length) {

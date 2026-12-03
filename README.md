@@ -95,7 +95,7 @@ To deploy on every push, connect your fork to the Worker under *Workers & Pages 
 
 The editor, the docs' playground and the API all use the same layout code (`core.js`), so a URL renders the same meme the editor would.
 
-The API turns text into vector outlines with [opentype.js](https://github.com/opentypejs/opentype.js), puts them in an SVG and rasterizes it with [resvg](https://github.com/yisibl/resvg-js) (WebAssembly). Each template image is decoded once and kept in memory, so a request only draws its text over the pixels and encodes the result: JPEG with [MozJPEG](https://github.com/jamsinclair/jSquash), PNG with the runtime's own zlib. Anton (for Impact) and Arimo (for Arial) ship with the Worker; other fonts load from Fontsource, and characters a font doesn't have, like Cyrillic or Greek, fall back to Noto Sans. Emoji aren't supported.
+The API turns text into vector outlines with [opentype.js](https://github.com/opentypejs/opentype.js), puts them in an SVG and rasterizes it with [resvg](https://github.com/yisibl/resvg-js) (WebAssembly). Each template image is decoded once and kept in memory, so a request only draws its text over the pixels and encodes the result: JPEG with [MozJPEG](https://github.com/jamsinclair/jSquash), PNG with the runtime's own zlib. Anton (for Impact) and Arimo (for Arial) ship with the Worker; other fonts load from Fontsource, and characters a font doesn't have, like Cyrillic or Greek, fall back to Noto Sans, emoji to monochrome Noto Emoji.
 
 `npm test` in `worker/` runs the API in Node without a server and writes sample images to `test-out/`.
 

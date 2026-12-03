@@ -7,10 +7,21 @@ import { fileURLToPath } from 'node:url';
 import { initWasm } from '@resvg/resvg-wasm';
 import { init as initJpeg } from '@jsquash/jpeg/encode.js';
 import { handleApi } from '../src/api.js';
+import { fontStack } from '../src/fonts.js';
 
 const wasm = (p) => readFileSync(fileURLToPath(import.meta.resolve(p)));
 await initWasm(wasm('@resvg/resvg-wasm/index_bg.wasm'));
 initJpeg(await WebAssembly.compile(wasm('@jsquash/jpeg/codec/enc/mozjpeg_enc.wasm')));
+
+// emoji fall back to Noto Emoji: real outline paths, not the .notdef box
+{
+  const stack = await fontStack('impact', 400, 'hi 🔥', fetch);
+  const d = stack.path('hi 🔥', 0, 0, 100);
+  const fam = stack.path('👨‍👩‍👧', 0, 0, 100); // ZWJ sequence: parts, but drawn
+  const ok = d.length > 200 && fam.length > 200;
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} emoji fallback outline (${d.length} + ${fam.length} chars)`);
+}
 
 const out = process.argv[2] || 'test-out';
 mkdirSync(out, { recursive: true });
@@ -51,6 +62,8 @@ await call('/api/images/ds/tabs/spaces/me.png', { save: 'ds.png' });
 await call('/api/images/pigeon/me/a_bug/is_this_a_feature~q.png?font=template', { save: 'pigeon-template-font.png' });
 await call('/api/images/woman-yelling-at-cat/when_the_build~nfails/it_worked_on_my_machine.png', { save: 'imgflip.png' });
 await call('/api/images/don-draper-whiteboard/zażółć_gęślą_jaźń/привет_мир.png?font=oswald&color=yellow,black', { save: 'unicode.png' });
+await call('/api/images/drake/emoji_🔥_work/shipping_on_friday.png', { save: 'emoji.png' });
+await call('/api/images/drake/thumbs_up_👍🏻/keycap_1️⃣.png', { save: 'emoji-modifiers.png' });
 await call('/api/images/drake/i_am_italic/so--called_100~p_mock.png?case=mock&italic=true&width=400', { save: 'options.png' });
 await call('/api/images/drake.png', { save: 'blank.png' });
 await call('/api/images/drake/writing_tests/shipping_on_friday.jpg', { save: 'drake.jpg' });

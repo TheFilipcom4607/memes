@@ -1,6 +1,7 @@
 // Font loading, measuring and glyph outlines for the API, via opentype.js.
 // Fonts come from Fontsource on jsDelivr, split by unicode subset, and are
-// loaded on demand. Characters missing from a font fall back to Noto Sans.
+// loaded on demand. Characters missing from a font fall back to Noto Sans,
+// then to monochrome Noto Emoji for emoji.
 // The default fonts ship with the worker (see addFont) so they need no download.
 
 import opentype from 'opentype.js';
@@ -22,6 +23,9 @@ const FAMILIES = {
 };
 const PRIMARY_SUBSETS = ['latin', 'latin-ext'];
 const FALLBACK = { id: 'noto-sans', weights: [400, 700], subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext', 'greek', 'vietnamese'] };
+// monochrome emoji outlines that take the text color and stroke; a variable
+// font, and opentype.js reads its 400 default instance
+const EMOJI_FONT = 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/notoemoji/NotoEmoji%5Bwght%5D.ttf';
 
 const parsed = new Map(); // url -> Promise<Font|null>
 const bundled = new Map(); // url -> ArrayBuffer
@@ -58,20 +62,25 @@ function load(url, fetchFn) {
 
 /**
  * A loaded font stack for one (font id, weight), able to cover `text`.
- * Loads the primary font's subsets, and Noto Sans only if some character
- * isn't covered by the primary.
+ * Loads the primary font's subsets; characters it doesn't have fall back to
+ * Noto Sans (accents, Cyrillic, Greek, …) and then to Noto Emoji (emoji),
+ * each only loaded when some character needs it.
  */
 export async function fontStack(fontId, weight, text, fetchFn = fetch) {
   const fam = FAMILIES[fontId] || FAMILIES.impact;
   const w = nearest(fam.weights, weight || 400);
   const primary = (await Promise.all((fam.subsets || PRIMARY_SUBSETS).map((s) => load(CDN(fam.id, w, s), fetchFn)))).filter(Boolean);
   if (!primary.length) throw new Error(`could not load font ${fontId}`);
-  const covered = (ch) => /\s/.test(ch) || primary.some((f) => has(f, ch));
+  const covered = (ch, fonts) => /\s/.test(ch) || fonts.some((f) => has(f, ch));
   let fonts = primary;
-  if ([...text].some((ch) => !covered(ch))) {
+  if ([...text].some((ch) => !covered(ch, fonts))) {
     const fw = nearest(FALLBACK.weights, w);
     const fb = (await Promise.all(FALLBACK.subsets.map((s) => load(CDN(FALLBACK.id, fw, s), fetchFn)))).filter(Boolean);
     fonts = [...primary, ...fb];
+  }
+  if ([...text].some((ch) => !covered(ch, fonts))) {
+    const em = await load(EMOJI_FONT, fetchFn);
+    if (em) fonts = [...fonts, em];
   }
   return new Stack(fonts);
 }
