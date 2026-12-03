@@ -115,12 +115,15 @@ async function decodeAnim(bytes) {
   if (n < 2) return null;
   const w = bytes[6] | (bytes[7] << 8), h = bytes[8] | (bytes[9] << 8);
   const bitmaps = [], delays = [];
-  const info = MemeGif.decode(bytes, (rgba, delay) => {
+  let cut = false;
+  MemeGif.decode(bytes, (rgba, delay) => {
+    // checked before keeping a frame, so we only report a cut when a frame was really left out
+    if (bitmaps.length >= GIF_MAX_FRAMES || bitmaps.length * w * h >= GIF_MAX_PIXELS) { cut = true; return false; }
     bitmaps.push(createImageBitmap(new ImageData(new Uint8ClampedArray(rgba), w, h)));
     delays.push(delay);
-    return bitmaps.length < GIF_MAX_FRAMES && bitmaps.length * w * h < GIF_MAX_PIXELS;
+    return true;
   });
-  if (bitmaps.length < info.frames) toast(`Long GIF: kept the first ${bitmaps.length} of ${info.frames} frames`);
+  if (cut) toast(`Long GIF: kept the first ${bitmaps.length} frames`);
   return new Anim(w, h, await Promise.all(bitmaps), delays);
 }
 

@@ -39,7 +39,9 @@ const json = (data, status = 200, extra = {}) =>
 
 function templateJSON(t, origin) {
   const lines = t.boxes && t.boxes.length ? t.boxes.length : t.lines || 2;
-  const ex = (t.ex || []).filter(Boolean);
+  // keep empty boxes in place (kermit's text goes in box 2), drop only trailing ones
+  const ex = [...(t.ex || [])];
+  while (ex.length && !ex[ex.length - 1]) ex.pop();
   const ext = core.defaultExt(t);
   return {
     id: t.id,
@@ -229,7 +231,8 @@ export async function handleApi(request, deps = {}) {
 
     let m = path.match(/^\/api\/templates\/([^/]+)$/);
     if (m) {
-      const t = TEMPLATES.get(decodeURIComponent(m[1]));
+      let t;
+      try { t = TEMPLATES.get(decodeURIComponent(m[1])); } catch { /* bad encoding: no such template */ }
       if (!t) throw new HttpError(404, 'no such template');
       return json(templateJSON(t, origin));
     }
@@ -265,12 +268,12 @@ export async function handleApi(request, deps = {}) {
         return new Response(null, { status: 302, headers: { location: `${origin}/api/images/${fixed}${url.search}`, ...CORS } });
       }
       parts[parts.length - 1] = last.slice(0, -em[0].length);
-      const id = decodeURIComponent(parts[0]);
-      let lines;
+      let id, lines;
       try {
+        id = decodeURIComponent(parts[0]);
         lines = parts.slice(1).map((p) => core.decodeText(decodeURIComponent(p)));
       } catch {
-        throw new HttpError(400, 'bad URL encoding in text');
+        throw new HttpError(400, 'bad URL encoding');
       }
       const opts = styleOptions((k) => url.searchParams.get(k));
       const img = await render(id, lines, opts, url.searchParams.get('background'), fetchFn, ext, deps.cache);
