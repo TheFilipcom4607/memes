@@ -96,7 +96,7 @@ input[type=checkbox] { accent-color: var(--accent); margin: 0; }
 header {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
@@ -106,6 +106,24 @@ header {
 .logo .thumb { font-size: 19px; line-height: 1; }
 .logo:hover { text-decoration: none; color: #fff; }
 .group { display: flex; gap: 4px; align-items: center; }
+header button { display: inline-flex; align-items: center; gap: 6px; }
+header button svg { width: 16px; height: 16px; flex: none; }
+/* tools stay quiet until hovered, so Download and Copy stand out */
+.g-file button, .g-add button, .g-hist button, #bLink, header select {
+  background: transparent;
+  border-color: transparent;
+  color: #c4c7cd;
+}
+.g-file button:hover, .g-add button:hover, .g-hist button:hover:not(:disabled), #bLink:hover { background: var(--btn); color: var(--text); }
+header select:hover { border-color: #2b2e33; }
+.g-file button, .g-add button, #bLink { padding: 4px 8px; }
+.g-hist button { width: 30px; padding: 0; justify-content: center; }
+/* thin dividers between groups */
+.g-add, .g-fmt { padding-left: 10px; border-left: 1px solid var(--line); }
+/* narrow desktop windows: the tools show just their icons (tooltips name them) */
+@media (min-width: 901px) and (max-width: 1080px) {
+  .g-file button span, .g-add button span { display: none; }
+}
 .spacer { flex: 1; }
 .tools { display: contents; }
 .g-file { order: 1; } .g-add { order: 2; } .spacer { order: 3; }
@@ -386,6 +404,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
   .lg { display: none; }
   .sm { display: inline; }
   button, select { height: 34px; }
+  .g-hist button { width: 36px; }
 
   main { display: flex; flex-direction: column; }
   #stage { flex: 1; order: 0; min-height: 140px; }
