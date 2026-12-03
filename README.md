@@ -42,7 +42,7 @@ The templates are clean blanks from [memegen](https://github.com/jacebrowning/me
 
 ## The API
 
-Put a template and your text in a URL and you get an image back. No API key, open CORS, cached at the edge.
+Put a template and your text in a URL and you get an image back. No API key, open CORS, cached at the edge. It's a spiritual successor to [memegen](https://github.com/jacebrowning/memegen): the same memes-from-a-URL idea, grown into a full editor with animated GIFs and your own background images.
 
 ```
 https://memes.thefilip.com/api/images/drake/writing_docs/reading_the_readme.jpg
