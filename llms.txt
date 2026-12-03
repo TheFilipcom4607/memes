@@ -1,14 +1,14 @@
 # memes.thefilip.com
 
-A free meme maker (browser editor) and a free meme API that turns a URL into a meme image — a spiritual successor to memegen (https://github.com/jacebrowning/memegen). Made by TheFilip (https://thefilip.com). No watermark, no account, no ads, no API key.
+A free meme maker (browser editor) and a free meme API that turns a URL into a meme image, a spiritual successor to memegen (https://github.com/jacebrowning/memegen). Made by TheFilip (https://thefilip.com). No watermark, no account, no ads, no API key.
 
 ## Editor
 
-https://memes.thefilip.com/app — pick one of ~1,430 templates (clean blanks from memegen and imgflip), type text into placed boxes, drag, resize and rotate, then copy or download PNG, JPG, WebP or animated GIF. Everything is drawn in the browser; nothing is uploaded.
+https://memes.thefilip.com/app: pick one of ~1,430 templates (clean blanks from memegen and imgflip), type text into placed boxes, drag, resize and rotate, then copy or download PNG, JPG, WebP or animated GIF. Everything is drawn in the browser; nothing is uploaded.
 
 ## API
 
-https://memes.thefilip.com/docs — the whole API is a URL:
+https://memes.thefilip.com/docs, the whole API is a URL:
 
     https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday.jpg
 
