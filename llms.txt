@@ -1,26 +1,21 @@
 # memes.thefilip.com
 
-A free meme maker (browser editor) and a free meme API that turns a URL into a meme image, a spiritual successor to memegen (https://github.com/jacebrowning/memegen). Made by TheFilip (https://thefilip.com). No watermark, no account, no ads, no API key.
+> A free meme maker (browser editor) and a free meme API that turns a URL into a meme image, a spiritual successor to memegen. Made by TheFilip (https://thefilip.com). No watermark, no account, no ads, no API key.
 
 ## Editor
 
-https://memes.thefilip.com/app: pick one of ~1,430 templates (clean blanks from memegen and imgflip), type text into placed boxes, drag, resize and rotate, then copy or download PNG, JPG, WebP or animated GIF. Everything is drawn in the browser; nothing is uploaded.
+- [Editor](https://memes.thefilip.com/app): pick one of ~1,430 templates (clean blanks from memegen and imgflip), type text into placed boxes, drag, resize and rotate, then copy or download PNG, JPG, WebP or animated GIF. Everything is drawn in the browser; nothing is uploaded.
 
 ## API
 
-https://memes.thefilip.com/docs, the whole API is a URL:
-
-    https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday.jpg
-
-- The path after `/api/images/` is the template name, then one text box per segment; `_` is a space.
-- The extension picks the format: `.png`, `.jpg`, or `.gif` for animated.
-- Options go in query parameters: font, color, outline, size, and your own background image (see the docs).
-- `POST /api/images` returns a finished link for text that needs URL escaping.
-- No key, open CORS, cached at the edge. Works anywhere an image link works: Discord, Slack, GitHub READMEs, bots.
+- [API docs](https://memes.thefilip.com/docs): the whole API is a URL, and it works anywhere an image link works: Discord, Slack, GitHub READMEs, bots. No key, open CORS, cached at the edge.
+- [Example meme](https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday.jpg): the path after `/api/images/` is the template name, then one text box per segment; `_` is a space.
+- [Formats and options](https://memes.thefilip.com/docs#options): the extension picks the format (`.png`, `.jpg`, `.gif` for animated); query parameters set font, color, outline, size and your own background image.
+- [POST /api/images](https://memes.thefilip.com/docs#post): returns a finished link for text that needs URL escaping.
 
 ## More
 
-- API reference as Markdown: https://memes.thefilip.com/docs.md
-- GitHub: https://github.com/TheFilipcom4607/memes (source, issues, self-hosting in the README)
-- Made by TheFilip: https://thefilip.com
-- Template list: https://memes.thefilip.com/api/templates (JSON)
+- [API reference as Markdown](https://memes.thefilip.com/docs.md)
+- [GitHub](https://github.com/TheFilipcom4607/memes): source, issues, self-hosting in the README
+- [TheFilip](https://thefilip.com): the maker
+- [Template list](https://memes.thefilip.com/api/templates): all templates as JSON
