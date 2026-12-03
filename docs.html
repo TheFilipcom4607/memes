@@ -540,7 +540,7 @@ url = <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/a
   </div>
 
   <h2 id="custom">Your own background</h2>
-  <p>Use <code>custom</code> as the template and pass an image URL. PNG, JPEG and GIF work, up to 8 MB. An animated GIF plays when you ask for <code>.gif</code>.</p>
+  <p>Use <code>custom</code> as the template and pass an image URL. PNG, JPEG and GIF work, up to 8 MB and 4 megapixels (2000×2000; shrink bigger photos first). An animated GIF plays when you ask for <code>.gif</code>.</p>
   <div class="code">
     <div class="bar"><span>URL</span></div>
 <pre><code><span class="origin">https://memes.thefilip.com</span>/api/images/custom/top_text/bottom_text.jpg?background=<span class="ts">https://example.com/cat.jpg</span></code></pre>
@@ -641,7 +641,7 @@ url = res.json()[<span class="ts">"url"</span>]</code></pre>
     <tbody>
       <tr><td><code>400</code></td><td>Bad request, e.g. <code>custom</code> without a background</td></tr>
       <tr><td><code>404</code></td><td>Unknown template</td></tr>
-      <tr><td><code>413</code></td><td>Background image over 8 MB</td></tr>
+      <tr><td><code>413</code></td><td>Background image over 8 MB or 4 megapixels</td></tr>
       <tr><td><code>414</code></td><td>More than 10 text boxes or 500 characters of text</td></tr>
       <tr><td><code>415</code></td><td>Background isn't a PNG, JPEG or GIF</td></tr>
       <tr><td><code>422</code></td><td>Bad option, e.g. an unknown font or color</td></tr>

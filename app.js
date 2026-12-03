@@ -87,11 +87,15 @@ async function loadAny(url) {
 
 // An animated image. Has naturalWidth/naturalHeight like an <img>, so the rest
 // of the editor treats it as one; drawDoc asks it for the frame at a time.
+// Decoded frames are big (w*h*4 bytes each), so a GIF that isn't in the
+// document lets them go (unload) and decodes its bytes again when drawn.
 class Anim {
-  constructor(w, h, frames, delays) {
+  constructor(w, h, bytes, frames, delays) {
     this.naturalWidth = this.width = w;
     this.naturalHeight = this.height = h;
+    this.bytes = bytes;
     this.frames = frames;
+    this.loading = null;
     this.starts = [];
     let t = 0;
     for (const d of delays) { this.starts.push(t); t += d; }
@@ -103,17 +107,30 @@ class Anim {
     while (lo < hi) { const m = (lo + hi + 1) >> 1; if (this.starts[m] <= t) lo = m; else hi = m - 1; }
     return lo;
   }
-  frameAt(t) { return this.frames[this.indexAt(t)]; }
+  // null while unloaded (and starts loading)
+  frameAt(t) {
+    if (!this.frames) { this.load(); return null; }
+    return this.frames[this.indexAt(t)];
+  }
+  load() {
+    if (this.frames) return Promise.resolve();
+    this.loading = this.loading || decodeFrames(this.bytes, this.width, this.height).then(({ bitmaps }) => {
+      this.frames = bitmaps;
+      this.loading = null;
+      draw();
+    });
+    return this.loading;
+  }
+  unload() {
+    if (!this.frames) return;
+    for (const f of this.frames) f.close();
+    this.frames = null;
+  }
 }
 
 const GIF_MAX_FRAMES = 400, GIF_MAX_PIXELS = 30e6;
 
-// GIF bytes -> Anim, or null if it has a single frame
-async function decodeAnim(bytes) {
-  let n = 0;
-  MemeGif.decode(bytes, () => ++n < 2);
-  if (n < 2) return null;
-  const w = bytes[6] | (bytes[7] << 8), h = bytes[8] | (bytes[9] << 8);
+async function decodeFrames(bytes, w, h) {
   const bitmaps = [], delays = [];
   let cut = false;
   MemeGif.decode(bytes, (rgba, delay) => {
@@ -123,8 +140,24 @@ async function decodeAnim(bytes) {
     delays.push(delay);
     return true;
   });
+  return { bitmaps: await Promise.all(bitmaps), delays, cut };
+}
+
+// GIF bytes -> Anim, or null if it has a single frame
+async function decodeAnim(bytes) {
+  let n = 0;
+  MemeGif.decode(bytes, () => ++n < 2);
+  if (n < 2) return null;
+  const w = bytes[6] | (bytes[7] << 8), h = bytes[8] | (bytes[9] << 8);
+  const { bitmaps, delays, cut } = await decodeFrames(bytes, w, h);
   if (cut) toast(`Long GIF: kept the first ${bitmaps.length} frames`);
-  return new Anim(w, h, await Promise.all(bitmaps), delays);
+  return new Anim(w, h, bytes, bitmaps, delays);
+}
+
+// only GIFs in the current document keep their frames (undo decodes others again)
+function releaseAnims() {
+  const used = new Set(doc ? doc.layers.map((L) => L.key) : []);
+  for (const [k, img] of images) if (img instanceof Anim && !used.has(k)) img.unload();
 }
 
 const animStart = performance.now();
@@ -242,6 +275,7 @@ function snapshot() { return JSON.stringify({ doc, tplId }); }
 
 function commit() {
   if (!doc) return;
+  releaseAnims();
   const s = snapshot();
   if (hist.stack[hist.i] === s) return;
   hist.stack.length = hist.i + 1;
@@ -257,6 +291,7 @@ function restore() {
   doc = s.doc;
   tplId = s.tplId;
   if (!find(sel)) sel = null;
+  releaseAnims();
   refresh(true);
 }
 function undo() { commit(); if (hist.i > 0) { hist.i--; restore(); } }
@@ -333,10 +368,11 @@ function drawDoc(c, d, ghost, time = animNow()) {
     c.rotate(rad(L.rot));
     if (L.type === 'image') {
       const img = images.get(L.key);
-      if (img) {
+      const src = img instanceof Anim ? img.frameAt(time) : img;
+      if (src) {
         c.globalAlpha = L.opacity;
         c.scale(L.flipX ? -1 : 1, L.flipY ? -1 : 1);
-        c.drawImage(img instanceof Anim ? img.frameAt(time) : img, -L.w / 2, -L.h / 2, L.w, L.h);
+        c.drawImage(src, -L.w / 2, -L.h / 2, L.w, L.h);
       }
     } else {
       drawTextLayer(c, L, ghost);
@@ -525,7 +561,9 @@ async function renderGif(scale) {
   return new Blob([enc.finish()], { type: 'image/gif' });
 }
 
-function exportBlob(fmt) {
+async function exportBlob(fmt) {
+  // a GIF brought back by undo may still be decoding
+  await Promise.all(animLayers().map((L) => images.get(L.key).load()));
   const scale = +$('#scale').value;
   return fmt === 'gif' ? renderGif(scale) : toBlob(renderExport(scale, fmt), fmt);
 }
@@ -1039,6 +1077,13 @@ const ICON = {
   up: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 10l4-4 4 4"/></svg>',
   down: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>',
   x: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+  // text alignment: lines; vertical alignment: bars against an edge
+  alignLeft: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 4h11M2.5 8h7M2.5 12h9"/></svg>',
+  alignCenter: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 4h11M4.5 8h7M3.5 12h9"/></svg>',
+  alignRight: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 4h11M6.5 8h7M4.5 12h9"/></svg>',
+  alignTop: '<svg viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 2.5h11"/><rect x="4.5" y="5" width="2.5" height="8" rx=".5" stroke="none"/><rect x="9" y="5" width="2.5" height="5" rx=".5" stroke="none"/></svg>',
+  alignMiddle: '<svg viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 8h11"/><rect x="4.5" y="3.5" width="2.5" height="9" rx=".5" stroke="none"/><rect x="9" y="5.5" width="2.5" height="5" rx=".5" stroke="none"/></svg>',
+  alignBottom: '<svg viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 13.5h11"/><rect x="4.5" y="3" width="2.5" height="8" rx=".5" stroke="none"/><rect x="9" y="6" width="2.5" height="5" rx=".5" stroke="none"/></svg>',
 };
 
 function renderLayers(force) {
@@ -1086,7 +1131,7 @@ function num(k, label, step = 1) {
   return `<label class="f"><span>${label}</span><input type="number" data-k="${k}" step="${step}"></label>`;
 }
 function seg(k, opts) {
-  return `<div class="seg">${opts.map(([v, t, title]) => `<button data-set="${k}" data-v="${v}" title="${title || ''}">${t}</button>`).join('')}</div>`;
+  return `<div class="seg">${opts.map(([v, t, title]) => `<button data-set="${k}" data-v="${v}" title="${title}" aria-label="${title}">${t}</button>`).join('')}</div>`;
 }
 
 function propsHTML(L) {
@@ -1115,8 +1160,8 @@ function propsHTML(L) {
         <div class="rangeval grow"><input type="range" data-k="outline" min="0" max="20" step="0.5"><output data-o="outline"></output></div>
       </div>
       <div class="row">
-        ${seg('align', [['left', 'Left'], ['center', 'Center'], ['right', 'Right']])}
-        ${seg('valign', [['top', 'Top', 'Align top'], ['middle', 'Mid', 'Align middle'], ['bottom', 'Bot', 'Align bottom']])}
+        ${seg('align', [['left', ICON.alignLeft, 'Align left'], ['center', ICON.alignCenter, 'Align center'], ['right', ICON.alignRight, 'Align right']])}
+        ${seg('valign', [['top', ICON.alignTop, 'Align top'], ['middle', ICON.alignMiddle, 'Align middle'], ['bottom', ICON.alignBottom, 'Align bottom']])}
       </div>
       <div class="row">
         <label class="chk"><input type="checkbox" data-k="italic"> italic</label>

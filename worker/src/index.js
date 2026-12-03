@@ -43,18 +43,22 @@ export default {
     }
 
     // rendered images are deterministic: serve repeats from the edge cache
-    const cacheable = request.method === 'GET' && url.pathname.startsWith('/api/images/');
+    // (HEAD shares the GET entry, the cache only stores GETs)
+    const head = request.method === 'HEAD';
+    const cacheable = (request.method === 'GET' || head) && url.pathname.startsWith('/api/images/');
+    const key = head ? new Request(request.url) : request;
     const cache = caches.default;
     if (cacheable) {
-      const hit = await cache.match(request);
-      if (hit) return hit;
+      const hit = await cache.match(key);
+      if (hit) return head ? new Response(null, hit) : hit;
     }
 
-    ready = ready || initWasm(resvgWasm);
+    // a failed init would otherwise stick for the isolate's whole life
+    ready = ready || initWasm(resvgWasm).catch((e) => { ready = null; throw e; });
     await ready;
     const res = await handleApi(request, { cache: sharedCache(url.origin, ctx) });
 
-    if (cacheable && res.status === 200) ctx.waitUntil(cache.put(request, res.clone()));
+    if (cacheable && res.status === 200) ctx.waitUntil(cache.put(key, res.clone()));
     return res;
   },
 };

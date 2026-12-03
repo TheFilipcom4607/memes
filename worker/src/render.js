@@ -115,27 +115,38 @@ function rasterize(w, h, body, fitTo) {
 // template is decoded about once per data center rather than once per isolate.
 const BG_BUDGET = 40e6;
 const bgCache = new Map();
+const bgLoading = new Map(); // key -> Promise, so requests arriving together decode once
 let bgBytes = 0;
+
+async function loadBg(bg, fitTo, shared, key) {
+  const hit = shared && await shared.match(key);
+  if (hit) return { pixels: new Uint8Array(await hit.arrayBuffer()), width: +hit.headers.get('x-width'), height: +hit.headers.get('x-height') };
+  const img = rasterize(bg.w, bg.h, bgElements(bg), fitTo);
+  if (shared) shared.put(key, new Response(img.pixels.slice(), { headers: { 'x-width': img.width, 'x-height': img.height } }));
+  return img;
+}
 
 async function bgPixels(bg, fitTo, shared) {
   const key = bg.url + ' ' + JSON.stringify(fitTo);
   let img = bgCache.get(key);
   if (img) {
     bgCache.delete(key);
-  } else {
-    const hit = shared && await shared.match(key);
-    if (hit) {
-      img = { pixels: new Uint8Array(await hit.arrayBuffer()), width: +hit.headers.get('x-width'), height: +hit.headers.get('x-height') };
-    } else {
-      img = rasterize(bg.w, bg.h, bgElements(bg), fitTo);
-      if (shared) shared.put(key, new Response(img.pixels.slice(), { headers: { 'x-width': img.width, 'x-height': img.height } }));
-    }
-    bgBytes += img.pixels.length;
-    while (bgBytes > BG_BUDGET && bgCache.size) {
-      const [k, old] = bgCache.entries().next().value;
-      bgCache.delete(k);
-      bgBytes -= old.pixels.length;
-    }
+    bgCache.set(key, img);
+    return img;
+  }
+  if (bgLoading.has(key)) return bgLoading.get(key); // another request is decoding it and will cache it
+  const p = loadBg(bg, fitTo, shared, key);
+  bgLoading.set(key, p);
+  try {
+    img = await p;
+  } finally {
+    bgLoading.delete(key);
+  }
+  bgBytes += img.pixels.length;
+  while (bgBytes > BG_BUDGET && bgCache.size) {
+    const [k, old] = bgCache.entries().next().value;
+    bgCache.delete(k);
+    bgBytes -= old.pixels.length;
   }
   bgCache.set(key, img);
   return img;

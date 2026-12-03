@@ -30,7 +30,7 @@ let failed = 0;
 
 async function call(path, { method = 'GET', body, expect = 200, save } = {}) {
   const t0 = performance.now();
-  const res = await handleApi(new Request(BASE + path, { method, body: body && JSON.stringify(body), headers: body ? { 'content-type': 'application/json' } : {} }));
+  const res = await handleApi(new Request(BASE + path, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: body === undefined ? {} : { 'content-type': 'application/json' } }));
   const ms = Math.round(performance.now() - t0);
   const ok = res.status === expect;
   if (!ok) failed++;
@@ -84,6 +84,8 @@ await call('/api/images/drake/a/b.png?color=notacolor', { expect: 422 });
 await call('/api/images/nope/a.png', { expect: 404 });
 await call('/api/images/custom/a.png', { expect: 400 });
 await call('/api/images', { method: 'POST', body: { template_id: 'drake', text: ['top?', 'bottom & more'], font: 'arial' }, expect: 201 });
+await call('/api/images', { method: 'POST', body: null, expect: 400 });
+await call('/api/images', { method: 'POST', body: { template_id: 'drake', text: 'one string' }, expect: 422 });
 await call('/notapi', { expect: 404 }).catch(() => {});
 
 console.log(failed ? `\n${failed} FAILED` : '\nall ok');

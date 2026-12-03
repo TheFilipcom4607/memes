@@ -74,15 +74,21 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 input[type=number] { appearance: textfield; -moz-appearance: textfield; }
 input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input:disabled { color: var(--muted); cursor: default; }
 input[type=color] {
   width: 100%;
   height: 28px;
-  padding: 2px;
+  padding: 3px;
   background: var(--input);
   border: 1px solid #2b2e33;
   border-radius: 5px;
   cursor: pointer;
 }
+input[type=color]:hover { border-color: #3a3e46; }
+/* the swatch fills the field (no browser frame); a faint edge keeps black visible */
+input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type=color]::-webkit-color-swatch { border: 0; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+input[type=color]::-moz-color-swatch { border: 0; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
 input[type=range] { width: 100%; accent-color: var(--accent); }
 input[type=checkbox] { accent-color: var(--accent); margin: 0; }
 
@@ -266,14 +272,35 @@ h3 button { text-transform: none; letter-spacing: 0; color: var(--text); }
 .row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
 .row:last-child, .grid2:last-child { margin-bottom: 0; }
 .row .grow { flex: 1; }
-#props .row > button { flex: 1; }
+#props .row > button, #canvasProps .row > button { flex: 1; }
 .row .f + .chk { align-self: flex-end; height: 28px; }
 .lbl { font-size: 11.5px; color: var(--muted); min-width: 74px; }
 .chk { display: flex; gap: 5px; align-items: center; cursor: pointer; user-select: none; white-space: nowrap; }
-.seg { display: flex; }
-.seg button { border-radius: 0; margin-left: -1px; padding: 0 9px; }
-.seg button:first-child { border-radius: 5px 0 0 5px; margin-left: 0; }
-.seg button:last-child { border-radius: 0 5px 5px 0; }
+/* segmented control: equal-width options in one field, the chosen one filled */
+.seg {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  padding: 2px;
+  background: var(--input);
+  border: 1px solid #2b2e33;
+  border-radius: 5px;
+}
+.seg button {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+.seg button:hover { background: var(--btn-h); color: var(--text); }
+.seg button.on { background: #24395f; color: #fff; }
+.seg svg { width: 16px; height: 16px; }
 .w60 { width: 64px; }
 .rangeval { display: flex; gap: 6px; align-items: center; }
 .rangeval output { width: 22px; text-align: right; color: var(--muted); font-size: 12px; }
@@ -412,6 +439,6 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
   .tile img { height: 80px; }
   .layer { min-height: 40px; }
   .layer .acts button { width: 34px; height: 32px; }
-  .seg button { padding: 0 12px; }
+  .seg button { height: 30px; }
   #toast { bottom: calc(64px + env(safe-area-inset-bottom)); max-width: 90vw; }
 }

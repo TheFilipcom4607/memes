@@ -243,11 +243,19 @@ function drawText(c, L) {
   c.restore();
 }
 
-async function drawPreview(t) {
+// v: the update() call this is for; a newer one wins, so a slow image or font
+// can't draw an older preview over a newer one
+async function drawPreview(t, v) {
   let im;
   try { im = await loadImage(t); } catch { return false; }
   const lines = lineValues();
   const fontPref = $('#bFont').value;
+  const [fill, stroke] = $('#bColor').value.trim().replace(/#/g, '').split(',');
+  const color = fill && MemeCore.parseColor(fill);
+  const layers = MemeCore.templateTextLayers(t, im.naturalWidth, im.naturalHeight, fontPref, lines.length);
+  const fonts = new Set(layers.map((L) => `${L.weight} 20px ${family(L.font)}`));
+  await Promise.all([...fonts].map((f) => document.fonts.load(f).catch(() => {})));
+  if (v !== version) return false;
   const canvas = $('#bCanvas');
   canvas.width = im.naturalWidth;
   canvas.height = im.naturalHeight;
@@ -255,11 +263,6 @@ async function drawPreview(t) {
   c.fillStyle = '#fff';
   c.fillRect(0, 0, canvas.width, canvas.height);
   c.drawImage(im, 0, 0);
-  const [fill, stroke] = $('#bColor').value.trim().replace(/#/g, '').split(',');
-  const color = fill && MemeCore.parseColor(fill);
-  const layers = MemeCore.templateTextLayers(t, canvas.width, canvas.height, fontPref, lines.length);
-  const fonts = new Set(layers.map((L) => `${L.weight} 20px ${family(L.font)}`));
-  await Promise.all([...fonts].map((f) => document.fonts.load(f).catch(() => {})));
   layers.forEach((L, i) => {
     L.text = lines[i] || '';
     if (color) {
@@ -288,7 +291,7 @@ async function update() {
   }
 
   // instant: draw it here, and show that until the API's image arrives
-  if (t && await drawPreview(t) && v === version) {
+  if (t && await drawPreview(t, v)) {
     $('#bCanvas').hidden = false;
     $('#bImg').hidden = true;
     $('#bState').textContent = 'preview';

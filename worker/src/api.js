@@ -23,6 +23,9 @@ const TEMPLATES = new Map(templateList.map((t) => [t.id, t]));
 const MAX_LINES = 10;
 const MAX_TEXT = 500;
 const MAX_IMAGE = 8 * 1024 * 1024;
+// decoding is full size whatever the output size, and the Worker has 128 MB
+// (the biggest template is 3.7 MP; a 12 MP photo alone needs ~140 MB)
+const MAX_PIXELS = 4e6;
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -57,10 +60,33 @@ function templateJSON(t, origin) {
   };
 }
 
-// small in-memory cache of fetched images (per isolate)
-const imgCache = new Map();
-async function fetchImage(url, fetchFn) {
-  if (imgCache.has(url)) return imgCache.get(url);
+// small in-memory cache of fetched images (per isolate), oldest out first.
+// Holds promises so requests arriving together share one download.
+const IMG_BUDGET = 32e6;
+const imgCache = new Map(); // url -> Promise<image>
+const imgSize = new Map(); // url -> bytes, once downloaded
+let imgBytes = 0;
+function fetchImage(url, fetchFn) {
+  let p = imgCache.get(url);
+  if (p) return p;
+  p = downloadImage(url, fetchFn);
+  imgCache.set(url, p);
+  p.then((img) => {
+    if (imgCache.get(url) !== p) return;
+    imgSize.set(url, img.bytes.length);
+    imgBytes += img.bytes.length;
+    for (const [k, n] of imgSize) {
+      if (imgBytes <= IMG_BUDGET) break;
+      if (k === url) continue;
+      imgCache.delete(k);
+      imgSize.delete(k);
+      imgBytes -= n;
+    }
+  }, () => { if (imgCache.get(url) === p) imgCache.delete(url); }); // failed: retry next time
+  return p;
+}
+
+async function downloadImage(url, fetchFn) {
   let u;
   try { u = new URL(url); } catch { throw new HttpError(400, 'background must be a valid URL'); }
   if (!/^https?:$/.test(u.protocol)) throw new HttpError(400, 'background must be http(s)');
@@ -73,10 +99,8 @@ async function fetchImage(url, fetchFn) {
   const info = imageInfo(bytes);
   if (!info) throw new HttpError(415, 'background is not a PNG, JPEG or GIF');
   if (info.unsupported) throw new HttpError(415, 'WebP backgrounds are not supported, use PNG or JPEG');
-  const img = { url, bytes, ...info };
-  if (imgCache.size > 30) imgCache.delete(imgCache.keys().next().value);
-  imgCache.set(url, img);
-  return img;
+  if (info.w * info.h > MAX_PIXELS) throw new HttpError(413, `image too large (${info.w}x${info.h}, max 4 megapixels)`);
+  return { url, bytes, ...info };
 }
 
 async function templateImage(t, fetchFn) {
@@ -240,10 +264,12 @@ export async function handleApi(request, deps = {}) {
     if (path === '/api/images' && request.method === 'POST') {
       let body;
       try { body = await request.json(); } catch { throw new HttpError(400, 'body must be JSON'); }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'body must be a JSON object');
       const id = body.template_id || body.template;
       if (!id) throw new HttpError(400, 'template_id is required');
       if (id !== 'custom' && !TEMPLATES.has(id)) throw new HttpError(404, `no template "${id}"`);
-      const text = Array.isArray(body.text) ? body.text.map(String) : [];
+      if (body.text != null && !Array.isArray(body.text)) throw new HttpError(422, 'text must be a list of strings, one per box');
+      const text = (body.text || []).map((s) => (s == null ? '' : String(s)));
       styleOptions((k) => body[k]); // validate
       const qs = new URLSearchParams();
       for (const k of ['font', 'color', 'outline', 'case', 'weight', 'italic', 'width', 'height', 'background']) {
