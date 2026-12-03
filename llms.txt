@@ -20,6 +20,7 @@ https://memes.thefilip.com/docs, the whole API is a URL:
 
 ## More
 
+- API reference as Markdown: https://memes.thefilip.com/docs.md
 - GitHub: https://github.com/TheFilipcom4607/memes (source, issues, self-hosting in the README)
 - Made by TheFilip: https://thefilip.com
 - Template list: https://memes.thefilip.com/api/templates (JSON)
