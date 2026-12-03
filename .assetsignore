@@ -6,3 +6,4 @@ README.md
 .gitignore
 .claude
 .wrangler
+.DS_Store

@@ -1,2 +1,3 @@
 .wrangler/
 .claude/launch.json
+.DS_Store
