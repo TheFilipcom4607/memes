@@ -1,0 +1,15 @@
+name = "memes"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+# the web app (index.html, app.js, ...) lives one folder up;
+# ../.assetsignore keeps this worker folder and tools/ out of the upload
+[assets]
+directory = ".."
+binding = "ASSETS"
+
+# bundled fonts (src/index.js) are imported as ArrayBuffers
+[[rules]]
+type = "Data"
+globs = ["**/*.ttf"]
+fallthrough = true

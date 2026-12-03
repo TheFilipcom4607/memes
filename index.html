@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>memes · free meme generator, no watermark</title>
+<meta name="description" content="A free meme generator with 1,400+ templates. No watermark, no account, no ads. Runs in your browser, with a URL API for making memes from links.">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="./">memes</a>
+    <a href="app.html">Editor</a>
+    <a href="docs.html">API</a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Make memes. No watermark, no account, no nonsense. Also a fast API.</h1>
+    <p>A free meme generator with 1,400+ templates that just works. Pick one, type your text, copy it straight into Discord. Everything happens in your browser, and nothing gets uploaded.</p>
+    <div class="actions">
+      <a class="btn primary" href="app.html">Open the editor</a>
+      <a class="btn" href="docs.html">API docs</a>
+    </div>
+    <img class="shot" src="assets/editor.jpg" width="1360" height="800" alt="The editor with a Drake meme open">
+  </section>
+
+  <h2>What you can do</h2>
+  <ul class="features">
+    <li><b>1,400+ templates</b><span>The popular ones and the long tail, searchable by name, plus animated ones. Text boxes start where they belong.</span></li>
+    <li><b>Your own images and GIFs</b><span>Paste a screenshot with Ctrl+V, drag and drop a file, or paste an image link. GIFs keep moving.</span></li>
+    <li><b>Text that does what you want</b><span>Drag, resize and rotate any box. Text shrinks to fit. Pick the font, colors, outline and case.</span></li>
+    <li><b>Stickers and panels</b><span>Put images on top, add a white caption bar, or stack pictures into multi-panel memes.</span></li>
+    <li><b>Copy, download or share</b><span>One click (or Ctrl+Enter) copies the PNG. Download as PNG, JPG, WebP or animated GIF, at up to 2×.</span></li>
+    <li><b>Works on your phone</b><span>Touch-friendly layout: pinch to resize and rotate, and share straight to other apps.</span></li>
+  </ul>
+
+  <h2>How it works</h2>
+  <p>The editor is a single web page. Template images come from <a href="https://github.com/jacebrowning/memegen">memegen</a> and <a href="https://imgflip.com/memetemplates">imgflip</a> as clean blank pictures, and the text is drawn on top in your browser. That's why there's no watermark: no server ever touches your meme. Your own images stay on your device.</p>
+  <p>Undo works for everything, and there are keyboard shortcuts for the boring parts (<kbd>/</kbd> to search, <kbd>T</kbd> for new text, <kbd>Ctrl+Enter</kbd> to copy).</p>
+
+  <h2>Memes from a URL</h2>
+  <div class="example">
+    <div>
+      <p>There's also an API. Put the template and the text in a link and you get an image back. It works in chat apps, READMEs, bots and anything else that shows images.</p>
+      <pre><code><span class="origin">https://memes.thefilip.com</span>/api/images/drake/watermarked_meme_generators/this_one.jpg</code></pre>
+      <p class="muted">Underscores are spaces. End it with <code>.gif</code> for an animated version. Pick a font, colors or size with query parameters, or use your own background image.</p>
+      <div class="actions"><a class="btn" href="docs.html">Read the API docs</a></div>
+    </div>
+    <img src="assets/example.jpg" width="220" height="220" alt="Drake meme: watermarked meme generators / this one">
+  </div>
+
+  <footer>
+    Templates from <a href="https://github.com/jacebrowning/memegen">memegen</a> and <a href="https://imgflip.com/memetemplates">imgflip</a>.
+    Fonts from <a href="https://fontsource.org">Fontsource</a>.
+  </footer>
+</main>
+
+<script>
+  // show this site's address in the example when the API is running here
+  fetch('api', { headers: { accept: 'application/json' } })
+    .then((r) => r.ok && /json/.test(r.headers.get('content-type') || ''))
+    .then((ok) => { if (ok) for (const el of document.querySelectorAll('.origin')) el.textContent = location.origin; })
+    .catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+worker
+tools
+README.md
+.assetsignore
+.git
+.gitignore
+.claude
+.wrangler

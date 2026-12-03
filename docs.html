@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>memes · API docs</title>
+<meta name="description" content="Make memes from a URL. Free, no API key, PNG, JPG and GIF output.">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Arimo&family=Comic+Neue:wght@400;700&family=Kalam:wght@400;700&family=Oswald:wght@400;700&family=Roboto:wght@400;700;900&family=Titillium+Web:wght@400;600;700;900&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<nav>
+  <div class="wrap wide">
+    <a class="logo" href="./">memes</a>
+    <a href="app.html">Editor</a>
+    <a href="docs.html" class="on">API</a>
+  </div>
+</nav>
+
+<div class="wrap wide docs">
+<aside class="side">
+  <a href="#start">Quick start</a>
+  <a href="#try">Playground</a>
+  <a href="#examples">Examples</a>
+  <b>Reference</b>
+  <a href="#images">Image URLs</a>
+  <a href="#text">Writing text</a>
+  <a href="#options">Options</a>
+  <a href="#formats">Formats</a>
+  <a href="#custom">Your own background</a>
+  <a href="#templates">Templates &amp; fonts</a>
+  <a href="#post">POST</a>
+  <a href="#errors">Errors</a>
+</aside>
+
+<main>
+  <section class="hero">
+    <h1>Meme API</h1>
+    <p>Put a template and your text in a URL and get an image back. Use it anywhere an image link works: Discord, Slack, GitHub READMEs, bots, your own site.</p>
+    <ul class="chips">
+      <li>No API key</li><li>Open CORS</li><li>PNG, JPG, GIF</li><li>1,400+ templates</li><li>Cached at the edge</li>
+    </ul>
+  </section>
+
+  <div class="note" id="noApi" hidden>
+    The API isn't running on this host, so the playground and examples won't load here. It runs as a Cloudflare Worker; see <code>worker/</code> in the source and the README for how to deploy it.
+  </div>
+
+  <h2 id="start">Quick start</h2>
+  <div class="hello">
+    <div>
+      <p>This link is the whole API. The first part is the template, each part after it is one text box, and <code>_</code> is a space.</p>
+      <pre class="url"><code><span class="origin">https://memes.thefilip.com</span>/<wbr>api/<wbr>images/<wbr><b>drake</b>/<wbr><b>writing_tests</b>/<wbr><b>shipping_on_friday</b>.jpg</code></pre>
+      <p class="muted">Swap the template or the text and you have a new meme. Find templates in the <a href="app.html">editor</a> or with <a href="#templates"><code>/api/templates</code></a>.</p>
+    </div>
+    <div>
+      <a class="pic" href="api/images/drake/writing_tests/shipping_on_friday.jpg" target="_blank"><img src="api/images/drake/writing_tests/shipping_on_friday.jpg" width="1200" height="1200" alt="Drake meme: writing tests / shipping on friday"></a>
+      <a class="ad" target="_blank" hidden></a>
+    </div>
+  </div>
+
+  <div class="code" data-tabs>
+    <div class="bar">
+      <button class="on">HTML</button><button>Markdown</button><button>curl</button><button>JavaScript</button><button>Python</button>
+    </div>
+<pre><code><span class="tg">&lt;img</span> <span class="ta">src</span>=<span class="ts">"<span class="origin">https://memes.thefilip.com</span>/api/images/drake/writing_tests/shipping_on_friday.jpg"</span> <span class="ta">alt</span>=<span class="ts">"meme"</span><span class="tg">&gt;</span></code></pre>
+<pre hidden><code>![meme](<span class="ts"><span class="origin">https://memes.thefilip.com</span>/api/images/drake/writing_tests/shipping_on_friday.jpg</span>)</code></pre>
+<pre hidden><code>curl -o meme.jpg <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/api/images/drake/writing_tests/shipping_on_friday.jpg"</span></code></pre>
+<pre hidden><code><span class="tk">const</span> url = <span class="ts">'<span class="origin">https://memes.thefilip.com</span>/api/images/drake/writing_tests/shipping_on_friday.jpg'</span>;
+
+<span class="tc">// the link is the image: put it in an &lt;img&gt;, an embed or a message, or download it</span>
+<span class="tk">const</span> image = <span class="tk">await</span> fetch(url).then((res) =&gt; res.blob());</code></pre>
+<pre hidden><code><span class="tk">import</span> requests
+
+url = <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/api/images/drake/writing_tests/shipping_on_friday.jpg"</span>
+
+<span class="tk">with</span> open(<span class="ts">"meme.jpg"</span>, <span class="ts">"wb"</span>) <span class="tk">as</span> f:
+    f.write(requests.get(url).content)</code></pre>
+  </div>
+  <p class="muted">Text from your users can contain characters that need escaping in a URL. <a href="#post">POST</a> it instead and you get the finished link back.</p>
+
+  <h2 id="try">Playground</h2>
+  <p class="muted">Build a link here and copy it.</p>
+  <div class="builder">
+    <div>
+      <div class="row">
+        <div>
+          <label for="bTpl">Template <span class="muted" id="bTplName"></span></label>
+          <input id="bTpl" list="tplList" value="drake" autocomplete="off" spellcheck="false">
+          <datalist id="tplList"></datalist>
+        </div>
+        <div>
+          <label for="bFont">Font</label>
+          <select id="bFont">
+            <option value="">default</option>
+            <option>impact</option><option>anton</option><option>titillium</option><option>oswald</option><option>arial</option>
+            <option>roboto</option><option>comic</option><option>kalam</option><option>times</option><option>mono</option>
+            <option value="template">template (memegen's font)</option>
+          </select>
+        </div>
+      </div>
+      <div id="bLines"></div>
+      <div class="row three">
+        <div>
+          <label for="bColor">Color</label>
+          <input id="bColor" placeholder="white,black" spellcheck="false">
+        </div>
+        <div>
+          <label for="bCase">Case</label>
+          <select id="bCase">
+            <option value="">upper</option><option>none</option><option>lower</option><option>mock</option>
+          </select>
+        </div>
+        <div>
+          <label for="bExt">Format</label>
+          <select id="bExt"><option>jpg</option><option>png</option><option>gif</option></select>
+        </div>
+      </div>
+      <label for="bUrl">Image URL</label>
+      <div class="url">
+        <input id="bUrl" readonly>
+        <button id="bCopy">Copy</button>
+      </div>
+    </div>
+    <div class="preview">
+      <canvas id="bCanvas" width="1" height="1"></canvas>
+      <img id="bImg" alt="" hidden>
+      <span id="bState" class="state"></span>
+    </div>
+  </div>
+
+  <h2 id="examples">Examples</h2>
+  <div class="gallery">
+    <a href="api/images/drake/writing_tests/shipping_on_friday.jpg" target="_blank"><img loading="lazy" src="api/images/drake/writing_tests/shipping_on_friday.jpg" alt=""><code>drake/<wbr>writing_tests/<wbr>shipping_on_friday.jpg</code></a>
+    <a href="api/images/db/a_new_framework/me/the_project_i_started_yesterday.jpg" target="_blank"><img loading="lazy" src="api/images/db/a_new_framework/me/the_project_i_started_yesterday.jpg" alt=""><code>db/<wbr>a_new_framework/<wbr>me/<wbr>the_project_i_started_yesterday.jpg</code></a>
+    <a href="api/images/pigeon/me/a_bug/is_this_a_feature~q.jpg" target="_blank"><img loading="lazy" src="api/images/pigeon/me/a_bug/is_this_a_feature~q.jpg" alt=""><code>pigeon/<wbr>me/<wbr>a_bug/<wbr>is_this_a_feature~q.jpg</code></a>
+    <a href="api/images/fine/_/this_is_fine.gif" target="_blank"><img loading="lazy" src="api/images/fine/_/this_is_fine.gif" alt=""><code>fine/<wbr>_/<wbr>this_is_fine.gif</code></a>
+    <a href="api/images/cmm/the_api_is_fast_now.jpg?color=yellow" target="_blank"><img loading="lazy" src="api/images/cmm/the_api_is_fast_now.jpg?color=yellow" alt=""><code>cmm/<wbr>the_api_is_fast_now.jpg<wbr>?color=yellow</code></a>
+    <a href="api/images/gru/make_a_meme_api/write_the_docs/nobody_reads_the_docs/nobody_reads_the_docs.jpg?font=arial&amp;case=none" target="_blank"><img loading="lazy" src="api/images/gru/make_a_meme_api/write_the_docs/nobody_reads_the_docs/nobody_reads_the_docs.jpg?font=arial&amp;case=none" alt=""><code>gru/<wbr>make_a_meme_api/<wbr>write_the_docs/<wbr>nobody_reads_the_docs/<wbr>nobody_reads_the_docs.jpg<wbr>?font=arial<wbr>&amp;case=none</code></a>
+  </div>
+
+  <div class="part">Reference</div>
+
+  <h2 id="images">Image URLs</h2>
+  <div class="endpoints">
+    <div><span class="method">GET</span><code>/api/images/{template}/{text 1}/{text 2}/….{ext}</code></div>
+    <div><span class="method">GET</span><code>/api/images/{template}.{ext}</code><span>blank template</span></div>
+  </div>
+  <p>Each path segment after the template is one text box, in order. Templates from memegen put the text where it belongs, and so do the popular imgflip ones like <code>drake</code>. The rest get a box at the top and one at the bottom, or more boxes evenly spaced if you pass more text. Leave a box empty with <code>_</code>.</p>
+
+  <h2 id="text">Writing text</h2>
+  <p>URLs can't hold every character, so a few get special codes, same as memegen. Everything else, including accents, Cyrillic and Greek, can be written as-is. Emoji don't render.</p>
+  <table class="escapes">
+    <thead><tr><th>Write</th><th>To get</th><th>Write</th><th>To get</th></tr></thead>
+    <tbody>
+      <tr><td><code>_</code>&nbsp;or&nbsp;<code>-</code></td><td>space</td><td><code>~q</code></td><td><code>?</code></td></tr>
+      <tr><td><code>__</code></td><td><code>_</code></td><td><code>~a</code></td><td><code>&amp;</code></td></tr>
+      <tr><td><code>--</code></td><td><code>-</code></td><td><code>~p</code></td><td><code>%</code></td></tr>
+      <tr><td><code>~n</code></td><td>new line</td><td><code>~h</code></td><td><code>#</code></td></tr>
+      <tr><td><code>''</code></td><td><code>"</code></td><td><code>~s</code>&nbsp;<code>~b</code></td><td><code>/</code>&nbsp;<code>\</code></td></tr>
+      <tr><td><code>~t</code></td><td><code>~</code></td><td><code>~l</code>&nbsp;<code>~g</code></td><td><code>&lt;</code>&nbsp;<code>&gt;</code></td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Rather not escape anything yourself? <a href="#post">POST</a> the text and get the finished URL back.</p>
+
+  <h2 id="options">Options</h2>
+  <p>Add these as query parameters, e.g. <code>?font=arial&amp;color=yellow</code>. All of them are optional.</p>
+  <div class="params">
+    <div>
+      <div class="name"><code>font</code><span>default <code>impact</code>, or <code>arial</code> on templates with white text panels like <code>drake</code></span></div>
+      <p>One of <code>impact</code> <code>anton</code> <code>titillium</code> <code>oswald</code> <code>arial</code> <code>roboto</code> <code>comic</code> <code>kalam</code> <code>times</code> <code>mono</code>, or <code>template</code> for the font memegen uses for that template.</p>
+    </div>
+    <div>
+      <div class="name"><code>color</code><span>default: the template's</span></div>
+      <p>Text color, optionally followed by an outline color. CSS names or hex without <code>#</code>: <code>yellow</code>, <code>white,red</code>, <code>ff0000,000000</code>.</p>
+    </div>
+    <div>
+      <div class="name"><code>outline</code><span>default <code>5</code></span></div>
+      <p>Outline width, <code>0</code> to <code>20</code>.</p>
+    </div>
+    <div>
+      <div class="name"><code>case</code><span>default <code>upper</code></span></div>
+      <p><code>upper</code>, <code>none</code>, <code>lower</code> or <code>mock</code> (aLtErNaTiNg).</p>
+    </div>
+    <div>
+      <div class="name"><code>weight</code><span>default: the font's</span></div>
+      <p><code>400</code>, <code>700</code>, <code>900</code>… The closest weight the font has is used.</p>
+    </div>
+    <div>
+      <div class="name"><code>italic</code><span>default off</span></div>
+      <p><code>true</code> for italic text.</p>
+    </div>
+    <div>
+      <div class="name"><code>width</code> <code>height</code><span>default: the template's size</span></div>
+      <p>Output size in pixels, <code>10</code> to <code>2000</code> (GIFs up to <code>800</code>). Give one; the other follows the image's shape.</p>
+    </div>
+    <div>
+      <div class="name"><code>background</code></div>
+      <p>An image URL to use instead of the template's picture. See <a href="#custom">Your own background</a>.</p>
+    </div>
+  </div>
+
+  <h2 id="formats">Formats</h2>
+  <p>The file extension picks the format. Each template's <code>blank</code> and <code>example</code> links already use the one that fits it best.</p>
+  <div class="params">
+    <div>
+      <div class="name"><code>.jpg</code></div>
+      <p>Photo templates (most of them). Usually 5–10 times smaller than PNG, so it loads fastest. <code>.jpeg</code> works too.</p>
+    </div>
+    <div>
+      <div class="name"><code>.png</code></div>
+      <p>Lossless. Best for templates that are flat drawings or screenshots. Any other extension, like <code>.webp</code>, redirects here.</p>
+    </div>
+    <div>
+      <div class="name"><code>.gif</code></div>
+      <p>Animated templates (like <code>fine</code>, <code>oprah</code>, <code>bongo</code>) play with your text on top. Still templates show the text boxes one after another. At most 800 pixels and 200 frames.</p>
+    </div>
+  </div>
+
+  <h2 id="custom">Your own background</h2>
+  <p>Use <code>custom</code> as the template and pass an image URL. PNG, JPEG and GIF work, up to 8 MB. An animated GIF plays when you ask for <code>.gif</code>.</p>
+  <div class="code">
+    <div class="bar"><span>URL</span></div>
+<pre><code><span class="origin">https://memes.thefilip.com</span>/api/images/custom/top_text/bottom_text.jpg?background=<span class="ts">https://example.com/cat.jpg</span></code></pre>
+  </div>
+  <p class="muted">If the background URL has its own <code>?</code> or <code>&amp;</code>, encode it first with <code>encodeURIComponent()</code>.</p>
+
+  <h2 id="templates">Templates &amp; fonts</h2>
+  <div class="endpoints">
+    <div><span class="method">GET</span><code>/api/templates</code><span>all templates</span></div>
+    <div><span class="method">GET</span><code>/api/templates?filter=cat</code><span>search by name, keyword or example text</span></div>
+    <div><span class="method">GET</span><code>/api/templates/drake</code><span>one template</span></div>
+    <div><span class="method">GET</span><code>/api/fonts</code><span>font ids</span></div>
+  </div>
+  <div class="code">
+    <div class="bar"><span>Response</span></div>
+<pre><code>{
+  <span class="ta">"id"</span>: <span class="ts">"drake"</span>,
+  <span class="ta">"name"</span>: <span class="ts">"Drake Hotline Bling"</span>,
+  <span class="ta">"lines"</span>: <span class="tn">2</span>,
+  <span class="ta">"keywords"</span>: [<span class="ts">"Drakeposting"</span>, <span class="ts">"Hotline Bling"</span>, <span class="ts">"Drake"</span>],
+  <span class="ta">"blank"</span>: <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/api/images/drake.jpg"</span>,
+  <span class="ta">"example"</span>: {
+    <span class="ta">"text"</span>: [<span class="ts">"left on unread"</span>, <span class="ts">"left on read"</span>],
+    <span class="ta">"url"</span>: <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/api/images/drake/left_on_unread/left_on_read.jpg"</span>
+  },
+  <span class="ta">"source"</span>: <span class="ts">"imgflip"</span>,
+  <span class="ta">"positioned"</span>: <span class="tk">true</span>,
+  <span class="ta">"animated"</span>: <span class="tk">false</span>
+}</code></pre>
+  </div>
+  <div class="params">
+    <div>
+      <div class="name"><code>lines</code><span>number</span></div>
+      <p>How many text boxes the template has.</p>
+    </div>
+    <div>
+      <div class="name"><code>positioned</code><span>boolean</span></div>
+      <p>Whether the boxes have real positions (all memegen templates, plus popular imgflip ones like <code>drake</code>). Otherwise the text goes at the top and bottom.</p>
+    </div>
+    <div>
+      <div class="name"><code>animated</code><span>boolean</span></div>
+      <p>The template has an animated version; its links end in <code>.gif</code>.</p>
+    </div>
+  </div>
+
+  <h2 id="post">POST</h2>
+  <div class="endpoints">
+    <div><span class="method post">POST</span><code>/api/images</code></div>
+  </div>
+  <p>Send the text as JSON and get the finished URL back, with all the escaping done for you. The response is just the link, so it's instant; the image renders when the link is first opened.</p>
+  <div class="code" data-tabs>
+    <div class="bar">
+      <button class="on">curl</button><button>JavaScript</button><button>Python</button>
+    </div>
+<pre><code>curl <span class="origin">https://memes.thefilip.com</span>/api/images \
+  -H <span class="ts">"content-type: application/json"</span> \
+  -d <span class="ts">'{"template_id": "drake", "text": ["writing tests", "shipping on friday?"]}'</span></code></pre>
+<pre hidden><code><span class="tk">const</span> res = <span class="tk">await</span> fetch(<span class="ts">'<span class="origin">https://memes.thefilip.com</span>/api/images'</span>, {
+  method: <span class="ts">'POST'</span>,
+  headers: { <span class="ts">'content-type'</span>: <span class="ts">'application/json'</span> },
+  body: JSON.stringify({ template_id: <span class="ts">'drake'</span>, text: [<span class="ts">'writing tests'</span>, <span class="ts">'shipping on friday?'</span>] }),
+});
+<span class="tk">const</span> { url } = <span class="tk">await</span> res.json();</code></pre>
+<pre hidden><code><span class="tk">import</span> requests
+
+res = requests.post(<span class="ts">"<span class="origin">https://memes.thefilip.com</span>/api/images"</span>, json={
+    <span class="ts">"template_id"</span>: <span class="ts">"drake"</span>,
+    <span class="ts">"text"</span>: [<span class="ts">"writing tests"</span>, <span class="ts">"shipping on friday?"</span>],
+})
+url = res.json()[<span class="ts">"url"</span>]</code></pre>
+  </div>
+  <div class="code">
+    <div class="bar"><span>Response</span><span class="status">201 Created</span></div>
+<pre><code>{ <span class="ta">"url"</span>: <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/api/images/drake/writing_tests/shipping_on_friday~q.jpg"</span> }</code></pre>
+  </div>
+  <div class="params">
+    <div>
+      <div class="name"><code>template_id</code><span>string, required</span></div>
+      <p>A template id, or <code>custom</code> with a <code>background</code>.</p>
+    </div>
+    <div>
+      <div class="name"><code>text</code><span>array of strings</span></div>
+      <p>One string per text box, written as-is.</p>
+    </div>
+    <div>
+      <div class="name"><code>extension</code><span>default: what fits the template</span></div>
+      <p><code>"jpg"</code>, <code>"png"</code> or <code>"gif"</code>.</p>
+    </div>
+    <div>
+      <div class="name">Any <a href="#options">option</a></div>
+      <p>Like <code>"font": "arial"</code>. It's added to the link as a query parameter.</p>
+    </div>
+  </div>
+
+  <h2 id="errors">Errors</h2>
+  <p>Errors come back as JSON, <code>{ "error": "…" }</code>, with one of these statuses:</p>
+  <table>
+    <tbody>
+      <tr><td><code>400</code></td><td>Bad request, e.g. <code>custom</code> without a background</td></tr>
+      <tr><td><code>404</code></td><td>Unknown template</td></tr>
+      <tr><td><code>413</code></td><td>Background image over 8 MB</td></tr>
+      <tr><td><code>414</code></td><td>More than 10 text boxes or 500 characters of text</td></tr>
+      <tr><td><code>415</code></td><td>Background isn't a PNG, JPEG or GIF</td></tr>
+      <tr><td><code>422</code></td><td>Bad option, e.g. an unknown font or color</td></tr>
+    </tbody>
+  </table>
+  <p>Every image is cached at the edge for a day, so after the first request a link loads instantly.</p>
+
+  <footer>
+    <a href="./">Home</a> · <a href="app.html">Editor</a> · JSON index at <a href="api">/api</a>
+  </footer>
+</main>
+</div>
+
+<script src="core.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

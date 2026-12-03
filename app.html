@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>memes · editor</title>
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Comic+Neue:wght@400;700&family=Kalam:wght@400;700&family=Oswald:wght@400;700&family=Roboto:wght@400;700;900&family=Titillium+Web:wght@400;600;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-tab="templates">
+
+<header>
+  <a class="logo" href="./" title="Home">memes</a>
+  <div class="tools">
+    <div class="group g-file">
+      <button id="bBlank" title="New blank canvas">Blank</button>
+      <button id="bOpen" title="New meme from an image file">Open image</button>
+    </div>
+    <div class="group g-add">
+      <button id="bAddText" title="Add text box (T)">+ Text</button>
+      <button id="bAddImg" title="Add image on top (or paste / drop)">+ Image</button>
+    </div>
+    <div class="group g-fmt">
+      <select id="fmt" title="Download format">
+        <option value="png">PNG</option>
+        <option value="jpg">JPG</option>
+        <option value="webp">WebP</option>
+        <option value="gif">GIF</option>
+      </select>
+      <select id="scale" title="Export scale">
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+      </select>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="group g-hist">
+    <button id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="bRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+  </div>
+  <div class="group g-out">
+    <button id="bDownload" title="Download (Ctrl+S)"><span class="lg">Download</span><span class="sm">Save</span></button>
+    <button id="bShare" title="Share to another app" hidden>Share</button>
+    <button id="bLink" title="Copy an image URL for this meme (API)" hidden>Link</button>
+    <button id="bCopy" class="primary" title="Copy image to clipboard (Ctrl+Enter)">Copy</button>
+  </div>
+</header>
+
+<main>
+  <aside id="left">
+    <div class="search">
+      <input id="q" type="search" placeholder="Search templates  ( / )" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="tplbar">
+      <span id="tplCount" class="muted"></span>
+      <label class="muted" title="Font used when opening a template">Font
+        <select id="tplFont"></select>
+      </label>
+    </div>
+    <div id="tpls"></div>
+    <div class="credit muted">Templates from <a href="https://github.com/jacebrowning/memegen" target="_blank" rel="noopener">memegen</a> and <a href="https://imgflip.com/memetemplates" target="_blank" rel="noopener">imgflip</a></div>
+  </aside>
+
+  <section id="stage">
+    <canvas id="cv"></canvas>
+    <div id="empty">
+      <p>Pick a template, or drop / paste an image.</p>
+      <div class="row">
+        <button data-act="open">Open image</button>
+        <button data-act="blank">Blank canvas</button>
+      </div>
+    </div>
+  </section>
+
+  <aside id="right">
+    <section id="secText">
+      <h3>Text <button class="mini" id="bAddText2">+ add</button></h3>
+      <div id="lines"><p class="muted">No text boxes yet.</p></div>
+    </section>
+    <section id="propsWrap" hidden>
+      <h3 id="propsTitle">Selected</h3>
+      <div id="props"></div>
+    </section>
+    <section id="secLayers">
+      <h3>Layers</h3>
+      <div id="layers"></div>
+    </section>
+    <section id="canvasWrap" hidden>
+      <h3>Canvas</h3>
+      <div id="canvasProps">
+        <div class="grid2">
+          <label class="f"><span>Width</span><input type="number" id="cw" min="1"></label>
+          <label class="f"><span>Height</span><input type="number" id="ch" min="1"></label>
+        </div>
+        <div class="row">
+          <label class="f grow"><span>Background</span><input type="color" id="cbg"></label>
+          <label class="chk"><input type="checkbox" id="cbgNone"> transparent</label>
+        </div>
+        <div class="row">
+          <span class="lbl">Caption bar</span>
+          <button data-act="barTop">Top</button>
+          <button data-act="barBottom">Bottom</button>
+        </div>
+        <div class="row">
+          <span class="lbl">Border</span>
+          <input type="number" id="borderPx" value="20" min="1" class="w60">
+          <button data-act="border">Add</button>
+        </div>
+        <div class="row">
+          <span class="lbl">Stack image</span>
+          <button data-act="stackBelow">Below</button>
+          <button data-act="stackRight">Right</button>
+        </div>
+      </div>
+    </section>
+    <details class="keys">
+      <summary>Shortcuts</summary>
+      <table>
+        <tr><td>Ctrl+Enter</td><td>copy image (works while typing)</td></tr>
+        <tr><td>Ctrl+C</td><td>copy image</td></tr>
+        <tr><td>Ctrl+S</td><td>download</td></tr>
+        <tr><td>Ctrl+V</td><td>paste image</td></tr>
+        <tr><td>Ctrl+Z / Ctrl+Shift+Z</td><td>undo / redo</td></tr>
+        <tr><td>Ctrl+D</td><td>duplicate layer</td></tr>
+        <tr><td>Del</td><td>delete layer</td></tr>
+        <tr><td>Arrows</td><td>nudge (Shift = 10px)</td></tr>
+        <tr><td>T</td><td>add text</td></tr>
+        <tr><td>/</td><td>search templates</td></tr>
+        <tr><td>Esc</td><td>deselect</td></tr>
+        <tr><td>Double-click</td><td>edit text / add text</td></tr>
+        <tr><td>Shift (drag)</td><td>keep aspect / snap rotation</td></tr>
+        <tr><td>Alt (drag)</td><td>no snapping</td></tr>
+      </table>
+    </details>
+  </aside>
+</main>
+
+<nav id="tabs">
+  <button data-tab="templates">Templates</button>
+  <button data-tab="text">Text</button>
+  <button data-tab="edit">Edit</button>
+  <button data-tab="layers">Layers</button>
+  <button data-tab="canvas">Canvas</button>
+</nav>
+
+<input type="file" id="file" accept="image/*" hidden>
+<div id="toast"></div>
+<script src="core.js"></script>
+<script src="gif.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
