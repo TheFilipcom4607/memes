@@ -3,3 +3,5 @@
 
 /docs.md
   Content-Type: text/markdown; charset=utf-8
+  Link: <https://memes.thefilip.com/docs>; rel="alternate"
+  Link: <https://memes.thefilip.com/llms.txt>; rel="describedby"
