@@ -2,6 +2,12 @@ name = "memes"
 main = "src/index.js"
 compatibility_date = "2025-09-01"
 
+# served only on this domain: no *.workers.dev address and no per-version preview URLs
+# (deploying your own copy? use your domain here, or remove these three lines for a workers.dev URL)
+routes = [{ pattern = "memes.thefilip.com", custom_domain = true }]
+workers_dev = false
+preview_urls = false
+
 # the web app (index.html, app.js, ...) lives one folder up;
 # ../.assetsignore keeps this worker folder and tools/ out of the upload
 [assets]

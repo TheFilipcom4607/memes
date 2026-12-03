@@ -76,13 +76,15 @@ cd worker
 npm install
 npx wrangler dev         # run it locally
 npx wrangler login
-npx wrangler deploy      # -> https://memes.<your-subdomain>.workers.dev
+npx wrangler deploy
 ```
 
-To use your own domain, its zone has to be on Cloudflare. Add it under the Worker's *Settings → Domains & Routes*, or in `wrangler.toml`:
+Before you deploy, change `wrangler.toml`: it serves the Worker only on `memes.thefilip.com`. Put your own domain in `routes` (its zone has to be on Cloudflare), or remove the `routes`, `workers_dev` and `preview_urls` lines to get a `memes.<your-subdomain>.workers.dev` address instead.
 
 ```toml
 routes = [{ pattern = "memes.example.com", custom_domain = true }]
+workers_dev = false      # no *.workers.dev address
+preview_urls = false     # no preview URL for each version
 ```
 
 To deploy on every push, connect your fork to the Worker under *Workers & Pages → your Worker → Settings → Builds → Connect*, with root directory `worker`, build command `npm ci` and the default deploy command. The Worker's name has to match `name` in `wrangler.toml`.
