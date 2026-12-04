@@ -1,0 +1,97 @@
+# memes
+
+> A free meme generator: an editor that runs in the browser, and an HTTP API that turns a URL into a meme image. No API key, no account, no watermark, open CORS. About 1,430 templates (from memegen and imgflip), output as PNG, JPG or GIF.
+
+- Editor: https://memes.thefilip.com/app
+- API docs (human-readable): https://memes.thefilip.com/docs
+- API index (JSON): https://memes.thefilip.com/api
+- Source: https://github.com/TheFilipcom4607/memes
+
+## Make a meme
+
+The URL is the whole API. The first path segment is the template id; each segment after it is one text box, in order. The extension picks the format.
+
+```
+https://memes.thefilip.com/api/images/{template}/{text 1}/{text 2}.jpg
+https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday.jpg
+```
+
+- `.jpg`: photo templates (most). 5-10x smaller than PNG. `.jpeg` also works.
+- `.png`: lossless, for drawings and screenshots. Any other extension redirects to `.png`.
+- `.gif`: animated templates (e.g. `fine`, `oprah`, `bongo`) play with the text on top; still templates reveal the boxes one by one. Max 800 px and 200 frames.
+- `/api/images/{template}.jpg` with no text is the blank template.
+- An empty box is `_`. Extra segments add more boxes (max 10 boxes, 500 characters in total).
+
+To avoid escaping text yourself, POST it and get the finished link back (the image renders when the link is first opened):
+
+```
+POST https://memes.thefilip.com/api/images
+content-type: application/json
+
+{"template_id": "drake", "text": ["writing tests", "shipping on friday?"]}
+
+-> 201 {"url": "https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday~q.jpg"}
+```
+
+Body fields: `template_id` (required), `text` (array of strings, one per box, written as-is), `extension` (`jpg`, `png` or `gif`; default fits the template), plus any option below.
+
+## Text escapes in URLs
+
+| Write | To get |
+|---|---|
+| `_` or `-` | space |
+| `__` | `_` |
+| `--` | `-` |
+| `~n` | new line |
+| `~q` | `?` |
+| `~a` | `&` |
+| `~p` | `%` |
+| `~h` | `#` |
+| `~s` | `/` |
+| `~b` | `\` |
+| `~l` / `~g` | `<` / `>` |
+| `~t` | `~` |
+| `''` | `"` |
+
+Everything else, including accents, Cyrillic, Greek and emoji, can be written as-is (percent-encoded as usual).
+
+## Options (query parameters, all optional)
+
+- `font`: `impact` (default), `anton`, `titillium`, `oswald`, `arial`, `roboto`, `comic`, `kalam`, `times`, `mono`, or `template` for memegen's font. Templates with white text panels, like `drake`, default to `arial`.
+- `color`: text color, optionally followed by an outline color. CSS names or hex without `#`: `yellow`, `white,red`, `ff0000,000000`.
+- `outline`: outline width 0-20 (default 5).
+- `case`: `upper` (default), `none`, `lower`, `mock`.
+- `weight`: `400`, `700`, `900`, ...
+- `italic`: `true`.
+- `width` / `height`: output size 10-2000 px (GIFs up to 800). Give one; the other keeps the aspect ratio.
+- `background`: an image URL to draw on instead of the template (see below).
+
+Example: `https://memes.thefilip.com/api/images/cmm/the_api_is_fast_now.jpg?color=yellow`
+
+## Your own image
+
+Use `custom` as the template and pass `background`. PNG, JPEG or GIF, up to 8 MB and 4 megapixels. URL-encode the background URL if it contains `?` or `&`.
+
+```
+https://memes.thefilip.com/api/images/custom/top_text/bottom_text.jpg?background=https%3A%2F%2Fexample.com%2Fcat.jpg
+```
+
+## Finding templates
+
+- Search: `GET https://memes.thefilip.com/api/templates?filter=cat` (matches id, name, keywords and example text; all terms must match).
+- One template: `GET https://memes.thefilip.com/api/templates/drake`
+- Fonts: `GET https://memes.thefilip.com/api/fonts`
+- The full list, `GET /api/templates` (no filter), is about 575 KB of JSON. Prefer `?filter=` or a single id.
+
+Each template object has `id`, `name`, `lines` (number of text boxes), `keywords`, `blank` (URL), `example` (`text` and `url`), `source`, `positioned` (whether boxes have real positions; otherwise text goes top and bottom) and `animated`.
+
+Popular ids: `drake`, `db` (distracted boyfriend), `pigeon`, `fine`, `cmm` (change my mind), `gru`, `stonks`, `rollsafe`, `astronaut`, `success`, `morpheus`, `afraid`, `touch`.
+
+## Errors
+
+JSON `{"error": "..."}` with status 400 (bad request, e.g. `custom` without `background`), 404 (unknown template), 413 (background over 8 MB or 4 MP), 414 (more than 10 boxes or 500 characters), 415 (background isn't PNG, JPEG or GIF) or 422 (bad option).
+
+## Notes for agents and crawlers
+
+- Each new image costs real CPU to render. Generate images when a user asks for one; don't crawl or pre-render the template list. Blank and example URLs are in `/api/templates` if you need previews.
+- Rendered images are cached at the edge for a day, so repeating the same URL is cheap.
