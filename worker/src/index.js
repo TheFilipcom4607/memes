@@ -25,6 +25,7 @@ const RENDER_VERSION = '2';
 // IMAGE_CACHE_CONTROL (a day), since their copies can't be purged.
 const EDGE_TTL = 30 * 86400;
 // Keys live under /api/_cache/, which nothing serves.
+const KEY_PARAMS = ['background', 'case', 'color', 'font', 'height', 'italic', 'outline', 'weight', 'width'];
 const CACHE_ROOT = `/api/_cache/v${RENDER_VERSION}`;
 
 // Cloudflare's cache (per data center) for prepared backgrounds (render.js),
@@ -55,7 +56,12 @@ export default {
     // (HEAD shares the GET entry, the cache only stores GETs)
     const head = request.method === 'HEAD';
     const cacheable = (request.method === 'GET' || head) && url.pathname.startsWith('/api/images/');
-    const key = new Request(`${url.origin}${CACHE_ROOT}${url.pathname}${url.search}`);
+    // only parameters the renderer reads, sorted, so ?fbclid= and the like
+    // share one entry
+    const q = new URLSearchParams();
+    for (const k of KEY_PARAMS) { const v = url.searchParams.get(k); if (v != null) q.set(k, v); }
+    const qs = q.toString();
+    const key = new Request(`${url.origin}${CACHE_ROOT}${url.pathname}${qs ? '?' + qs : ''}`);
     const cache = caches.default;
     if (cacheable) {
       const hit = await cache.match(key);
