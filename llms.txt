@@ -1,6 +1,6 @@
 # memes
 
-> A free meme generator: an editor that runs in the browser, and an HTTP API that turns a URL into a meme image. No API key, no account, no watermark, open CORS. About 1,430 templates (from memegen and imgflip), output as JPG or GIF.
+> A free meme generator: an editor that runs in the browser, and a blazing fast HTTP API that turns a URL into a meme image. No API key, no account, no watermark, open CORS. About 1,430 templates (from memegen and imgflip), output as JPG (<10ms) or GIF.
 
 - Editor: https://memes.thefilip.com/app
 - API docs (human-readable): https://memes.thefilip.com/docs
