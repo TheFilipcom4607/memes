@@ -20,7 +20,11 @@ const names = new Map(JSON.parse(fs.readFileSync(path.join(root, 'templates.json
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const oneLine = (s) => s.replace(/\s*\n\s*/g, ' ');
 
-const items = MEMES.map((m) => {
+// memes with an email address in them stay in the docs' shuffle but not on the
+// gallery page, where the caption would put the address in plain text for scrapers
+const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
+
+const items = MEMES.filter((m) => !m.some((s) => EMAIL.test(s))).map((m) => {
   const [id, ...text] = m;
   const name = names.get(id);
   if (!name) throw new Error(`examples.js: no template "${id}" in templates.json`);
