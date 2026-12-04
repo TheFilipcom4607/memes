@@ -2,6 +2,7 @@
 
 Put a template and your text in a URL and get an image back. Use it anywhere an image link works: Discord, Slack, GitHub READMEs, bots, your own site.
 
+- Blazing fast (<10ms for jpeg)
 - No API key, no account
 - Open CORS
 - JPG and GIF
