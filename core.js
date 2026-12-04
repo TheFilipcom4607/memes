@@ -200,8 +200,6 @@
     return { x, ys, lw };
   }
 
-  // API image format for a template: animated ones play as GIF, photos are
-  // much smaller (and faster) as JPEG, the rest stay PNG
   // the API's format for a template: GIF for animated ones, else JPEG (the
   // API makes no PNGs: .png links redirect to .jpg)
   function defaultExt(t) {

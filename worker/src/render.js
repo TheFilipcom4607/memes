@@ -84,8 +84,10 @@ class Lru {
     }
   }
 }
-const jpegBases = new Lru(32e6);
-const gifBases = new Lru(64e6);
+// An isolate has 128 MB for everything: these, the downloaded images
+// (api.js, 16 MB) and the request being drawn.
+const jpegBases = new Lru(16e6);
+const gifBases = new Lru(40e6);
 const building = new Map(); // key -> Promise, so requests arriving together build once
 
 const jpegBytes = (b) => b.bits.length + b.mcuOff.byteLength + b.dcPred.byteLength + 4096;
@@ -134,12 +136,12 @@ function flatten(rgba) {
 }
 
 // the background's (first frame's) pixels at full size, over white
-async function sourcePixels(bg) {
-  if (bg.mime === 'image/jpeg') return jpeg.frameToRGBA(jpeg.decodeCoefficients(bg.bytes));
-  if (bg.mime === 'image/png') return flatten((await decodePng(bg.bytes)).rgba);
+async function sourcePixels(bg, bytes) {
+  if (bg.mime === 'image/jpeg') return jpeg.frameToRGBA(jpeg.decodeCoefficients(bytes));
+  if (bg.mime === 'image/png') return flatten((await decodePng(bytes)).rgba);
   if (bg.mime === 'image/gif') {
     let first = null;
-    gif.decode(bg.bytes, (rgba) => { first = rgba.slice(); return false; });
+    gif.decode(bytes, (rgba) => { first = rgba.slice(); return false; });
     if (!first) throw new Error('GIF without frames');
     return flatten(first);
   }
@@ -148,19 +150,20 @@ async function sourcePixels(bg) {
 
 function jpegBase(bg, W, H, shared) {
   return getBase(jpegBases, `jpg ${W}x${H} ${bg.url}`, shared, async () => {
+    const bytes = await bg.load();
     if (bg.mime === 'image/jpeg' && W === bg.w && H === bg.h) {
       // the JPEG's own coefficients: no loss, nothing to decode
-      const frame = jpeg.decodeCoefficients(bg.bytes);
+      const frame = jpeg.decodeCoefficients(bytes);
       if (jpeg.canUseCoefficients(frame)) return jpeg.makeBase(frame);
       return jpeg.makeBase(jpeg.fromPixels(jpeg.frameToRGBA(frame), W, H, JPEG_QUALITY));
     }
-    const px = gif.resize(await sourcePixels(bg), bg.w, bg.h, W, H);
+    const px = gif.resize(await sourcePixels(bg, bytes), bg.w, bg.h, W, H);
     return jpeg.makeBase(jpeg.fromPixels(px, W, H, JPEG_QUALITY));
   }, JPEG_KIND);
 }
 
-// number of frames in a GIF (up to 2), without decoding them
-function isAnimated(b) {
+/** Whether a GIF has more than one frame, without decoding them. */
+export function isAnimated(b) {
   if (!gif.isGif(b)) return false;
   let p = 13 + (b[10] & 0x80 ? 3 * (2 << (b[10] & 7)) : 0), n = 0;
   const skip = () => { while (p < b.length) { const k = b[p++]; if (!k) break; p += k; } };
@@ -178,13 +181,14 @@ function isAnimated(b) {
 
 function gifBase(bg, W, H, animated, shared) {
   return getBase(gifBases, `gif ${W}x${H} ${animated ? 'anim' : 'still'} ${bg.url}`, shared, async () => {
+    const bytes = await bg.load();
     if (!animated) {
-      const px = gif.resize(await sourcePixels(bg), bg.w, bg.h, W, H);
+      const px = gif.resize(await sourcePixels(bg, bytes), bg.w, bg.h, W, H);
       return makeGifBase(W, H, (fn) => fn(px, 0));
     }
     return makeGifBase(W, H, (fn) => {
       let frames = 0, pixels = 0;
-      gif.decode(bg.bytes, (rgba, delay) => {
+      gif.decode(bytes, (rgba, delay) => {
         const px = gif.resize(rgba, bg.w, bg.h, W, H);
         fn(flatten(px === rgba ? rgba.slice() : px), delay);
         pixels += W * H;
@@ -198,7 +202,8 @@ function gifBase(bg, W, H, animated, shared) {
 
 /**
  * JPEG.
- * bg: { url, bytes: Uint8Array, mime, w, h }
+ * bg: { url, mime, w, h, animated (GIFs), load(): Promise<Uint8Array> (the
+ *       image's bytes, only needed when a base has to be built) }
  * layers: text layers (core.TEXT_DEFAULTS shape) in background pixel coordinates
  * out: { width?, height? } output size
  * shared: optional { match(key), put(key, Response) } cache for bases
@@ -207,7 +212,7 @@ export async function renderMeme(bg, layers, out = {}, fetchFn = fetch, shared =
   const { w, h } = outputSize(bg.w, bg.h, out, JPEG_MAX_SIZE);
   const [base, overlay] = await Promise.all([
     jpegBase(bg, w, h, shared),
-    renderOverlay(layers, bg.w, bg.h, w, h, fetchFn, 'ycc'),
+    renderOverlay(layers, bg.w, bg.h, w, h, fetchFn),
   ]);
   try {
     return jpeg.patch(base, overlay);
@@ -222,10 +227,10 @@ export async function renderMeme(bg, layers, out = {}, fetchFn = fetch, shared =
  */
 export async function renderGif(bg, layers, out = {}, fetchFn = fetch, shared = null) {
   const { w, h } = outputSize(bg.w, bg.h, out, GIF_MAX_SIZE);
-  const animated = bg.mime === 'image/gif' && isAnimated(bg.bytes);
+  const animated = bg.mime === 'image/gif' && !!bg.animated;
   const [base] = await Promise.all([gifBase(bg, w, h, animated, shared), loadFonts(layers, fetchFn)]);
   if (base.frames.length > 1) {
-    const overlay = await renderOverlay(layers, bg.w, bg.h, w, h, fetchFn, 'rgb');
+    const overlay = await renderOverlay(layers, bg.w, bg.h, w, h, fetchFn);
     try {
       return renderAnimated(base, overlay, layers);
     } finally {
@@ -234,7 +239,7 @@ export async function renderGif(bg, layers, out = {}, fetchFn = fetch, shared = 
   }
   // still background: text boxes appear in order, like memegen
   const shown = layers.filter((L) => !L.hidden && (L.fillOn || core.transformText(L).trim()));
-  const overlay = newOverlay(w, h, 'rgb');
+  const overlay = newOverlay(w, h);
   try {
     return await renderReveal(base, overlay, shown, (k) => drawLayer(overlay, shown[k], w / bg.w, h / bg.h, fetchFn));
   } finally {

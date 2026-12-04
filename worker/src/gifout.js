@@ -474,7 +474,7 @@ let scratch = new Uint8Array(1 << 16);
 const need = (n) => { if (scratch.length < n) scratch = new Uint8Array(Math.ceil(n * 1.5)); return scratch; };
 
 /**
- * Animated GIF: the base's frames with the overlay ('rgb' space) on top.
+ * Animated GIF: the base's frames with the overlay on top.
  * layers: the text layers (for the reserved colours).
  */
 export function renderAnimated(base, overlay, layers) {
@@ -507,12 +507,12 @@ export function renderAnimated(base, overlay, layers) {
         if (c * 16 + 16 > bx1[b]) bx1[b] = Math.min(W, c * 16 + 16);
         for (let x = c * 16, q = s + cyo; x < Math.min(W, c * 16 + 16); x++, q++) {
           const a = pool[q + 768];
-          if (a <= 0.002) continue;
+          if (a === 0) continue;
           tpos[n] = y * W + x;
-          if (a >= 0.998) topq[n] = cm.index(pool[q] + 0.5, pool[q + 256] + 0.5, pool[q + 512] + 0.5);
+          if (a === 255) topq[n] = cm.index(pool[q], pool[q + 256], pool[q + 512]);
           else {
             topq[n] = -1;
-            tcol[n * 4] = pool[q] + 0.5; tcol[n * 4 + 1] = pool[q + 256] + 0.5; tcol[n * 4 + 2] = pool[q + 512] + 0.5; tcol[n * 4 + 3] = 1 - a;
+            tcol[n * 4] = pool[q] + 0.5; tcol[n * 4 + 1] = pool[q + 256] + 0.5; tcol[n * 4 + 2] = pool[q + 512] + 0.5; tcol[n * 4 + 3] = 1 - a / 255;
           }
           n++;
         }
@@ -592,10 +592,10 @@ export async function renderReveal(base, overlay, layers, draw) {
         let v = TRANS;
         if (s >= 0) {
           const q = s + cyo + (x & 15), a = pool[q + 768];
-          if (a > 0.002) {
-            const bg = f0.idx[y * W + x] * 3, kk = 1 - a;
-            v = a >= 0.998
-              ? cm.index(pool[q] + 0.5, pool[q + 256] + 0.5, pool[q + 512] + 0.5)
+          if (a > 0) {
+            const bg = f0.idx[y * W + x] * 3, kk = 1 - a / 255;
+            v = a === 255
+              ? cm.index(pool[q], pool[q + 256], pool[q + 512])
               : cm.index(pool[q] + pal[bg] * kk + 0.5, pool[q + 256] + pal[bg + 1] * kk + 0.5, pool[q + 512] + pal[bg + 2] * kk + 0.5);
           }
         }

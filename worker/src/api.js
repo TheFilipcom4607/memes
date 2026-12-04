@@ -17,7 +17,7 @@
 
 import core from '../../core.js';
 import templateList from '../../templates.json' with { type: 'json' };
-import { renderMeme, renderGif, imageInfo } from './render.js';
+import { renderMeme, renderGif, imageInfo, isAnimated } from './render.js';
 import { fontIds } from './fonts.js';
 
 const TEMPLATES = new Map(templateList.map((t) => [t.id, t]));
@@ -64,8 +64,10 @@ function templateJSON(t, origin) {
 }
 
 // small in-memory cache of fetched images (per isolate), oldest out first.
-// Holds promises so requests arriving together share one download.
-const IMG_BUDGET = 32e6;
+// Holds promises so requests arriving together share one download. Only
+// building a background (render.js) needs the bytes; a render whose
+// background is ready needs just the image's size and type (infos).
+const IMG_BUDGET = 16e6;
 const imgCache = new Map(); // url -> Promise<image>
 const imgSize = new Map(); // url -> bytes, once downloaded
 let imgBytes = 0;
@@ -106,13 +108,39 @@ async function downloadImage(url, fetchFn) {
   return { url, bytes, ...info };
 }
 
+// url -> { url, mime, w, h, animated } of images downloaded once
+const infos = new Map();
+
+/** A background for render.js: size and type now, bytes when it asks. */
+async function background(url, fetchFn) {
+  let info = infos.get(url);
+  if (!info) {
+    const img = await fetchImage(url, fetchFn);
+    info = { url, mime: img.mime, w: img.w, h: img.h, animated: img.mime === 'image/gif' && isAnimated(img.bytes) };
+    if (infos.size >= 4096) infos.clear();
+    infos.set(url, info);
+  }
+  const known = info;
+  return {
+    ...info,
+    load: () => fetchImage(url, fetchFn).then((img) => {
+      // downloaded again after the image at this URL changed: start over
+      if (img.w !== known.w || img.h !== known.h || img.mime !== known.mime) {
+        if (infos.get(url) === known) infos.delete(url);
+        throw new HttpError(503, 'background image changed, try again');
+      }
+      return img.bytes;
+    }),
+  };
+}
+
 async function templateImage(t, fetchFn) {
   try {
-    return await fetchImage(t.img, fetchFn);
+    return await background(t.img, fetchFn);
   } catch (e) {
     // imgflip ids don't tell us the extension; most are .jpg, the rest .png
     if (t.src === 'imgflip' && /\.jpg$/.test(t.img)) {
-      const img = await fetchImage(t.img.replace(/\.jpg$/, '.png'), fetchFn);
+      const img = await background(t.img.replace(/\.jpg$/, '.png'), fetchFn);
       t.img = t.img.replace(/\.jpg$/, '.png');
       return img;
     }
@@ -161,20 +189,20 @@ function styleOptions(get) {
   return o;
 }
 
-async function render(id, lines, opts, background, fetchFn, ext = 'jpg', cache = null) {
+async function render(id, lines, opts, bgUrl, fetchFn, ext = 'jpg', cache = null) {
   if (lines.length > MAX_LINES) throw new HttpError(414, `too many lines (max ${MAX_LINES})`);
   if (lines.join('').length > MAX_TEXT) throw new HttpError(414, `text too long (max ${MAX_TEXT} characters)`);
 
   let t, bg;
   if (id === 'custom') {
-    if (!background) throw new HttpError(400, 'custom images need ?background=<image url>');
+    if (!bgUrl) throw new HttpError(400, 'custom images need ?background=<image url>');
     t = { id: 'custom', lines: Math.max(1, lines.length), boxes: [] };
-    bg = await fetchImage(background, fetchFn);
+    bg = await background(bgUrl, fetchFn);
   } else {
     t = TEMPLATES.get(id);
     if (!t) throw new HttpError(404, `no template "${id}", see /api/templates`);
-    if (background) bg = await fetchImage(background, fetchFn);
-    else if (ext === 'gif' && t.anim) bg = await fetchImage(t.anim, fetchFn);
+    if (bgUrl) bg = await background(bgUrl, fetchFn);
+    else if (ext === 'gif' && t.anim) bg = await background(t.anim, fetchFn);
     else bg = await templateImage(t, fetchFn);
   }
 

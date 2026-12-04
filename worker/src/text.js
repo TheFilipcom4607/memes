@@ -7,8 +7,8 @@
 // distance of an edge, found by measuring each pixel near the edges.
 //
 // The result is an "overlay": the output image cut into 16x16 cells, with
-// pixels only in the cells that something was drawn on. The encoders only
-// touch those cells.
+// pixels only in the cells that something was drawn on (8-bit premultiplied
+// RGBA, like a canvas). The encoders only touch those cells.
 
 import core from '../../core.js';
 import { fontStack } from './fonts.js';
@@ -300,8 +300,7 @@ export async function drawLayer(overlay, L, sx, sy, fetchFn) {
     edgeDistance(dist, fill, W, h, glyphs.pts, glyphs.contours, x0, y0, r + 0.5, span);
   }
 
-  const conv = overlay.space === 'ycc' ? toYcc : (c) => c;
-  const [f0, f1, f2] = conv(rgbOf(L.color)), [s0, s1, s2] = conv(rgbOf(L.stroke)), [b0, b1, b2] = conv(rgbOf(L.fill));
+  const [f0, f1, f2] = rgbOf(L.color), [s0, s1, s2] = rgbOf(L.stroke), [b0, b1, b2] = rgbOf(L.fill);
   // room for every cell this layer could touch, so the pool can't move while drawing
   reserve(overlay, (Math.ceil(w / 16) + 1) * (Math.ceil(h / 16) + 1));
   composite(overlay, W, w, h, x0, y0, span, fill, dist, boxCov, r + 0.5,
@@ -332,7 +331,7 @@ function composite(ov, W, w, h, x0, y0, span, fill, dist, boxCov, rr, f0, f1, f2
           // inside a glyph: the fill colour, opaque
           if (base < 0) { base = slot[ci] = ov.used++ * 1024; pool.fill(0, base, base + 1024); }
           const q = base + o;
-          pool[q] = f0; pool[q + 256] = f1; pool[q + 512] = f2; pool[q + 768] = 1;
+          pool[q] = f0; pool[q + 256] = f1; pool[q + 512] = f2; pool[q + 768] = 255;
           continue;
         }
         let oa = fa;
@@ -351,11 +350,12 @@ function composite(ov, W, w, h, x0, y0, span, fill, dist, boxCov, rr, f0, f1, f2
         if (base < 0) { base = slot[ci] = ov.used++ * 1024; pool.fill(0, base, base + 1024); }
         const q = base + o;
         const k = 1 - A;
-        // this layer over what's there (premultiplied, planar: c0, c1, c2, alpha)
+        // this layer over what's there (premultiplied, planar: R, G, B, alpha;
+        // the clamped array rounds)
         pool[q] = fa * f0 + sa * s0 + bc * b0 + pool[q] * k;
         pool[q + 256] = fa * f1 + sa * s1 + bc * b1 + pool[q + 256] * k;
         pool[q + 512] = fa * f2 + sa * s2 + bc * b2 + pool[q + 512] * k;
-        pool[q + 768] = A + pool[q + 768] * k;
+        pool[q + 768] = A * 255 + pool[q + 768] * k;
       }
       x += run;
     }
@@ -363,40 +363,37 @@ function composite(ov, W, w, h, x0, y0, span, fill, dist, boxCov, rr, f0, f1, f2
 }
 const EMPTY = new Float32Array(0);
 
-// rgb -> level-shifted YCbCr (Y - 128, Cb - 128, Cr - 128), what JPEG blocks hold
-const toYcc = ([r, g, b]) => [
-  0.299 * r + 0.587 * g + 0.114 * b - 128,
-  -0.168735892 * r - 0.331264108 * g + 0.5 * b,
-  0.5 * r - 0.418687589 * g - 0.081312411 * b,
-];
-
 /* ---------------------------------------------------------------- overlay */
 
 /**
  * An empty overlay: the output image as 16x16 cells. slot[cell] is -1 where
- * nothing was drawn, else the offset of the cell's 1024 floats in pool: four
- * 16x16 planes of premultiplied colour and alpha (0..1). space 'rgb': R, G, B
- * (0..255); 'ycc': level-shifted Y, Cb, Cr, what JPEG blocks hold.
+ * nothing was drawn, else the offset of the cell's 1024 bytes in pool: four
+ * 16x16 planes of premultiplied R, G, B and alpha (0..255).
  */
-export function newOverlay(width, height, space = 'rgb') {
+export function newOverlay(width, height) {
   const cols = Math.ceil(width / 16), rows = Math.ceil(height / 16);
-  return { width, height, cols, rows, space, slot: new Int32Array(cols * rows).fill(-1), pool: pools.pop() || new Float32Array(256 * 1024), used: 0 };
+  const pool = pools.pop() || new Uint8ClampedArray(POOL_START * 1024);
+  return { width, height, cols, rows, slot: new Int32Array(cols * rows).fill(-1), pool, used: 0 };
 }
 
-// cell pools to reuse (a big text needs megabytes; cells are zeroed as they're taken)
+// cell pools to reuse (cells are zeroed as they're taken). Only small ones
+// are kept: a big text can need megabytes, and an isolate has 128 MB.
+const POOL_START = 256; // cells
+const POOL_KEEP = 2048; // cells, 2 MB
 const pools = [];
 
 /** Done with an overlay: its pool can serve the next one. */
 export function releaseOverlay(ov) {
-  if (ov.pool && pools.length < 4 && ov.pool.length <= 4 << 20) pools.push(ov.pool);
+  if (ov.pool && pools.length < 2 && ov.pool.length <= POOL_KEEP * 1024) pools.push(ov.pool);
   ov.pool = null;
 }
 
-// make sure n more cells fit in the pool
+// make sure n more cells fit in the pool (never more than the image has)
 function reserve(ov, n) {
-  const need = (ov.used + n) * 1024;
+  const all = ov.cols * ov.rows;
+  const need = Math.min(ov.used + n, all) * 1024;
   if (need <= ov.pool.length) return;
-  const p = new Float32Array(Math.max(need, ov.pool.length * 2));
+  const p = new Uint8ClampedArray(Math.min(all * 1024, Math.max(need, ov.pool.length * 2)));
   p.set(ov.pool.subarray(0, ov.used * 1024));
   ov.pool = p;
 }
@@ -407,9 +404,9 @@ export function loadFonts(layers, fetchFn) {
 }
 
 /** All layers -> one overlay. Layers are drawn in order (fonts load in parallel first). */
-export async function renderOverlay(layers, bgW, bgH, outW, outH, fetchFn, space = 'rgb') {
+export async function renderOverlay(layers, bgW, bgH, outW, outH, fetchFn) {
   const sx = outW / bgW, sy = outH / bgH;
-  const ov = newOverlay(outW, outH, space);
+  const ov = newOverlay(outW, outH);
   await loadFonts(layers, fetchFn);
   for (const L of layers) await drawLayer(ov, L, sx, sy, fetchFn);
   return ov;

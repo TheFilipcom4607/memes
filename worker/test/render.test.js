@@ -5,7 +5,12 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { handleApi } from '../src/api.js';
 import { addFont, fontStack } from '../src/fonts.js';
+import * as jpeg from '../src/jpeg.js';
+import { newOverlay, releaseOverlay, renderOverlay } from '../src/text.js';
 import core from '../../core.js';
+
+// a 36x20 grayscale JPEG (one component, 1x1 sampling)
+const GRAY_JPEG = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/wAALCAAUACQBAREA/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oACAEBAAA/APhr4f8AhH/V/J6dq+lfh/4R/wBX8np2r6V+H/hH/V/J6dq+lvh/4R/1fyenavh344/8FZPFXhf4m61oXwt8OeF9S8J6TM9imq6ykt22oSxuyyXELW9wiCBiB5f3iygOSN+xPC/h/wCEf9X8np2r6W+H/hH/AFfyenavpX4f+Ef9X8np2r5//wCCj37VX/CsfCrfBzwZdafc+JPEVlLB4kl/1sul2EqKBDsKlBLcI78k7kjG4KDLFIv50aL4R/4l8fyfpX2N8P8ATYP3fyelfS3w/wBNg/d/J6V7B4v8Rz/DX4LeOvF+mW9vPqXh/wAP3+q2sV2rNC8sFtJKiuFKkqWQAgEHGcEda/D8eLda+KfjPUvFnizVLjXPEOqzfaLy/uSN0jYAAAAAVVUKqooCqqqqgAAD17RdNg/s+P5K/9k=';
 
 const out = process.argv[2] || 'test-out';
 mkdirSync(out, { recursive: true });
@@ -16,6 +21,53 @@ let failed = 0;
 for (const [id, sub] of [['anton', 'latin'], ['anton', 'latin-ext'], ['arimo', 'latin'], ['arimo', 'latin-ext']]) {
   const b = readFileSync(new URL(`../fonts/${id}-${sub}-400.ttf`, import.meta.url));
   addFont(id, 400, sub, b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+}
+
+const check = (name, ok, info = '') => {
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${info ? ` (${info})` : ''}`);
+};
+const pixels = (bytes) => jpeg.frameToRGBA(jpeg.decodeCoefficients(bytes));
+
+// an overlay's pool is reused by the next one: a cell drawn by one request
+// must not be mistaken for the same cell of the next
+{
+  const base = jpeg.makeBase(jpeg.fromPixels(new Uint8ClampedArray(64 * 64 * 4).fill(128), 64, 64, 90));
+  const draw = (fn) => {
+    const ov = newOverlay(64, 64);
+    const s = (ov.slot[5] = ov.used++ * 1024); // cell (1, 1)
+    ov.pool.fill(0, s, s + 1024);
+    fn(ov.pool, s);
+    const out = jpeg.patch(base, ov);
+    releaseOverlay(ov);
+    return out;
+  };
+  draw((p, s) => p.fill(255, s, s + 1024)); // opaque white all over
+  const px = pixels(draw((p, s) => { p[s + 768] = 255; })); // one opaque black pixel
+  const at = (x, y) => px[(y * 64 + x) * 4];
+  check('overlay cells are not mixed up between requests', at(16, 16) < 40 && Math.abs(at(20, 20) - 128) < 12, `corner ${at(16, 16)}, next to it ${at(20, 20)}`);
+}
+
+// a grayscale JPEG with 2x2 sampling factors is still 8x8 blocks in scan order
+{
+  const gray = Uint8Array.from(atob(GRAY_JPEG), (c) => c.charCodeAt(0));
+  const sof = gray.findIndex((b, i) => b === 0xff && gray[i + 1] === 0xc0);
+  const gray22 = gray.slice();
+  gray22[sof + 11] = 0x22;
+  const res = await handleApi(new Request(BASE + '/api/images/custom.jpg?background=https://fixture.test/g.jpg'), { fetch: async () => new Response(gray22) });
+  const a = pixels(new Uint8Array(await res.arrayBuffer())), b = pixels(gray);
+  let diff = 0;
+  for (let i = 0; i < b.length; i++) diff = Math.max(diff, Math.abs(a[i] - b[i]));
+  check('grayscale JPEG with 2x2 sampling', res.status === 200 && a.length === b.length && diff <= 1, `max difference ${diff}`);
+}
+
+// a lot of text never grows the overlay past the cells the image has
+{
+  const layers = core.templateTextLayers({ boxes: [], lines: 10 }, 640, 640, '', 10).map((L) => ({ ...L, text: 'WWWW MMMM WWWW', outline: 20 }));
+  const ov = await renderOverlay(layers, 640, 640, 640, 640, fetch);
+  const cells = ov.cols * ov.rows;
+  check('overlay pool at most one cell per 16x16', ov.pool.length <= Math.max(256, cells) * 1024, `${ov.used} of ${cells} cells drawn, pool ${ov.pool.length / 1024}`);
+  releaseOverlay(ov);
 }
 
 // emoji fall back to Noto Emoji: real outlines, not the .notdef box

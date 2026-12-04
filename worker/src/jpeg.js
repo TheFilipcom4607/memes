@@ -476,9 +476,12 @@ export function canUseCoefficients(frame) {
   if (frame.hmax > 2 || frame.vmax > 2) return false;
   if (n === 3 && (frame.comps[1].h !== 1 || frame.comps[1].v !== 1 || frame.comps[2].h !== 1 || frame.comps[2].v !== 1)) return false;
   if (n === 1 && (frame.comps[0].h !== 1 || frame.comps[0].v !== 1)) {
-    // single-component frames are always one block per MCU
+    // a single component is scanned one block at a time whatever its
+    // sampling factors: 8x8 MCUs (the coefficient rows keep their stride)
     frame.comps[0].h = frame.comps[0].v = 1;
     frame.hmax = frame.vmax = 1;
+    frame.mcusX = Math.ceil(frame.width / 8);
+    frame.mcusY = Math.ceil(frame.height / 8);
   }
   return true;
 }
@@ -830,13 +833,19 @@ function fdctQuant(d, div, co, o) {
 
 /* -------------------------------------------------------------- patching */
 
-const scratch = { ws: new Float64Array(64), px: new Float64Array(64), blocks: new Int16Array(10 * 64) };
+const scratch = {
+  ws: new Float64Array(64), px: new Float64Array(64), blocks: new Int16Array(10 * 64),
+  // one overlay cell as premultiplied level-shifted Y', Cb', Cr' and alpha 0..1
+  // (planar, like the overlay), its quadrant flags, and which cell it is
+  cell: new Float32Array(1024), quad: new Uint8Array(4), cellOf: -1,
+};
 
 /**
  * Draw an overlay on a base and return JPEG bytes.
- * overlay: from text.js renderOverlay(..., 'ycc') (16x16 cells of premultiplied Y', Cb', Cr', alpha), or null
+ * overlay: from text.js renderOverlay (16x16 cells of premultiplied RGBA), or null
  */
 export function patch(base, overlay) {
+  scratch.cellOf = -1; // the cell converted last (drawMCU) belongs to another overlay
   const { mcusX, mcusY, mcuW, mcuH } = base;
   const nc = base.comps.length, nMCU = mcusX * mcusY;
   // 1 = drawn on, 2 = only its DC predictors changed
@@ -912,27 +921,33 @@ const Y_R = 0.299, Y_G = 0.587, Y_B = 0.114;
 const CB_R = -0.168735892, CB_G = -0.331264108, CB_B = 0.5;
 const CR_R = 0.5, CR_G = -0.418687589, CR_B = -0.081312411;
 
-// per 8x8 quadrant of a cell: 0 = nothing drawn, 1 = partly, 2 = opaque, 3 = opaque in one colour
-// (cell = the cell's floats in the pool; cached per cell)
-const quad = new Uint8Array(4);
-let quadOf = -1, quadPool = null;
-function quadrants(cell, key, pool) {
-  if (key === quadOf && pool === quadPool) return quad;
-  quadOf = key; quadPool = pool;
+/**
+ * Overlay cell (premultiplied RGBA bytes at pool[at]) -> scratch.cell, and
+ * per 8x8 quadrant in scratch.quad: 0 = nothing drawn, 1 = partly, 2 = opaque,
+ * 3 = opaque in one colour.
+ */
+function yccCell(pool, at) {
+  const c = scratch.cell, quad = scratch.quad;
+  for (let i = 0; i < 256; i++) {
+    const r = pool[at + i], g = pool[at + 256 + i], b = pool[at + 512 + i], a = pool[at + 768 + i] * (1 / 255);
+    c[i] = Y_R * r + Y_G * g + Y_B * b - 128 * a;
+    c[i + 256] = CB_R * r + CB_G * g + CB_B * b;
+    c[i + 512] = CR_R * r + CR_G * g + CR_B * b;
+    c[i + 768] = a;
+  }
   for (let qd = 0; qd < 4; qd++) {
     const q0 = (qd >> 1) * 128 + (qd & 1) * 8;
     let any = false, opaque = true, uni = true;
-    const y0 = cell[q0], b0 = cell[q0 + 256], r0 = cell[q0 + 512];
+    const r0 = pool[at + q0], g0 = pool[at + q0 + 256], b0 = pool[at + q0 + 512];
     for (let y = 0; y < 8; y++) {
-      for (let x = 0, i = q0 + y * 16; x < 8; x++, i++) {
-        const a = cell[i + 768];
+      for (let x = 0, i = at + q0 + y * 16; x < 8; x++, i++) {
+        const a = pool[i + 768];
         if (a > 0) any = true;
-        if (a < 1) { opaque = false; uni = false; } else if (uni && (cell[i] !== y0 || cell[i + 256] !== b0 || cell[i + 512] !== r0)) uni = false;
+        if (a < 255) { opaque = false; uni = false; } else if (uni && (pool[i] !== r0 || pool[i + 256] !== g0 || pool[i + 512] !== b0)) uni = false;
       }
     }
     quad[qd] = !any ? 0 : !opaque ? 1 : uni ? 3 : 2;
   }
-  return quad;
 }
 
 // draw the overlay onto the decoded blocks of MCU m
@@ -942,10 +957,10 @@ function drawMCU(base, m, blocks, overlay) {
   const ci = (py0 >> 4) * overlay.cols + (px0 >> 4);
   const at = overlay.slot[ci];
   if (at < 0) return;
-  const cell = overlay.pool.subarray(at, at + 1024);
-  const quad = quadrants(cell, ci, overlay.pool);
+  // 4:4:4 and 4:2:2 MCUs share a cell: convert it once
+  if (scratch.cellOf !== ci) { yccCell(overlay.pool, at); scratch.cellOf = ci; }
+  const { ws, px, cell, quad } = scratch;
   const cx0 = px0 & 15, cy0 = py0 & 15;
-  const { ws, px } = scratch;
   const A = 768; // alpha plane
   let o = 0;
   for (let ci = 0; ci < base.comps.length; ci++) {
