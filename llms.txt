@@ -96,3 +96,26 @@ JSON `{"error": "..."}` with status 400 (bad request, e.g. `custom` without `bac
 
 - Each new image costs real CPU to render. Generate images when a user asks for one; don't crawl or pre-render the template list. Blank and example URLs are in `/api/templates` if you need previews.
 - Rendered images are cached at the edge for a day, so repeating the same URL is cheap.
+
+## Please identify yourself
+
+No key or sign-up is needed, but when you call the API from code (an agent, bot, script or app), please send a `User-Agent` header saying what you are, who runs you and how to reach them:
+
+```
+User-Agent: {name}/{version} (+{url or contact}; {what it's for})
+```
+
+For example:
+
+```
+User-Agent: MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot for the Foo server)
+User-Agent: ExampleAssistant/3.0 (+https://example.com/bots; agent acting for a user)
+```
+
+- **name/version**: your agent, bot or app, e.g. `MemeBot/1.2`. If you're an AI assistant acting for a user, name the assistant or product.
+- **url or contact**: a page about it, its repository, or an email for whoever runs it.
+- **what it's for**: a few words, e.g. "Slack bot", "agent acting for a user", "batch job".
+
+Put this in the header, not in the URL: extra query parameters make every link unique, so they skip the edge cache, and they stay in any link you share. Don't include personal details about the people you're acting for.
+
+In a browser you can't set `User-Agent`, and that's fine; the browser sends its own.
