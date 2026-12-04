@@ -229,7 +229,7 @@ Errors come back as JSON, `{ "error": "…" }`, with one of these statuses:
 | 415 | Background isn't a PNG, JPEG or GIF |
 | 422 | Bad option, e.g. an unknown font or color |
 
-Every image is cached at the edge for a day, so after the first request a link loads instantly.
+Every image is cached at the edge for up to a month (browsers are told to keep it for a day), so after the first request a link loads instantly.
 
 ## Calling it from code
 

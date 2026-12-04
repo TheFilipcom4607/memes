@@ -114,6 +114,8 @@ python3 tools/build_templates.py --pages 0  # memegen + imgflip top 100 only
 
 The template images load live from `api.memegen.link` and `i.imgflip.com`.
 
+Rendered images stay in Cloudflare's cache for up to 30 days. If a change alters how existing links look (new box positions, a different template image, layout or font changes), bump `RENDER_VERSION` in `worker/src/index.js` so the edge cache starts fresh.
+
 ### Updating the example memes
 
 The docs' random quick start memes and the gallery page (`/gallery`) both come from `examples.js`. After changing it, rebuild `gallery.html` and `sitemap.xml`, which lists every gallery image for search engines:

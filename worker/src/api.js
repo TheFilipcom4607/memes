@@ -188,9 +188,12 @@ async function render(id, lines, opts, background, fetchFn, ext = 'png', cache =
   return ext === 'gif' ? renderGif(bg, layers, size, fetchFn, cache) : renderMeme(bg, layers, size, fetchFn, ext, cache);
 }
 
+// what browsers and apps are told; the edge keeps images longer (index.js)
+export const IMAGE_CACHE_CONTROL = 'public, max-age=86400';
+
 function imageResponse(bytes, ext) {
   return new Response(bytes, {
-    headers: { 'content-type': ext === 'jpg' ? 'image/jpeg' : `image/${ext}`, 'cache-control': 'public, max-age=86400', ...CORS },
+    headers: { 'content-type': ext === 'jpg' ? 'image/jpeg' : `image/${ext}`, 'cache-control': IMAGE_CACHE_CONTROL, ...CORS },
   });
 }
 
