@@ -38,6 +38,10 @@ function sharedCache(origin, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // browsers and apps ask for /favicon.ico whatever the page links to
+    if (url.pathname === '/favicon.ico') {
+      return Response.redirect(`${url.origin}/favicon.png`, 301);
+    }
     if (url.pathname !== '/api' && !url.pathname.startsWith('/api/')) {
       return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
     }
