@@ -78,6 +78,7 @@ ${cards}
   </ul>
 
   <footer>
+    <div>Like it? <a href="https://github.com/TheFilipcom4607/memes" target="_blank" rel="noopener">Star it on GitHub ⭐</a>, it helps other people find it.</div>
     <a href="./">Home</a> · <a href="app.html">Editor</a> · <a href="docs.html">API docs</a> ·
     Templates from <a href="https://github.com/jacebrowning/memegen">memegen</a> and <a href="https://imgflip.com/memetemplates">imgflip</a>.
   </footer>

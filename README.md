@@ -4,6 +4,8 @@ A free meme generator that runs in your browser, plus an API that makes memes fr
 
 **[Open the editor](https://memes.thefilip.com/app)** · **[API docs](https://memes.thefilip.com/docs)**
 
+If it's useful to you, a ⭐ on this repo helps other people find it.
+
 ![The editor with a Drake meme open](assets/editor.jpg)
 
 Pick one of ~1,430 templates (or your own image), type your text, and copy the result straight into Discord, Slack or wherever. Everything happens in your browser and nothing gets uploaded.
