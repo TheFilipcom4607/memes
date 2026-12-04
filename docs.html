@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>memes · API docs</title>
-<meta name="description" content="Make memes from a URL. Free, no API key, PNG, JPG and GIF output.">
+<meta name="description" content="Make memes from a URL. Free, no API key, JPG and GIF output.">
 <meta name="color-scheme" content="dark">
 <style>html{background:#111214}</style>
 <link rel="icon" type="image/png" href="favicon.png">
@@ -361,7 +361,7 @@ main ul.chips li { margin: 0; font-size: 13px; padding: 3px 10px; border: 1px so
     <h1>Meme API</h1>
     <p>Put a template and your text in a URL and get an image back. Use it anywhere an image link works: Discord, Slack, GitHub READMEs, bots, your own site.</p>
     <ul class="chips">
-      <li>No API key</li><li>Open CORS</li><li>PNG, JPG, GIF</li><li>1,400+ templates</li><li>Cached at the edge</li>
+      <li>No API key</li><li>Open CORS</li><li>JPG and GIF</li><li>1,400+ templates</li><li>Cached at the edge</li>
     </ul>
   </section>
 
@@ -436,7 +436,7 @@ url = <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/a
         </div>
         <div>
           <label for="bExt">Format</label>
-          <select id="bExt"><option>jpg</option><option>png</option><option>gif</option></select>
+          <select id="bExt"><option>jpg</option><option>gif</option></select>
         </div>
       </div>
       <label for="bUrl">Image URL</label>
@@ -516,7 +516,7 @@ url = <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/a
     </div>
     <div>
       <div class="name"><code>width</code> <code>height</code><span>default: the template's size</span></div>
-      <p>Output size in pixels, <code>10</code> to <code>2000</code> (GIFs up to <code>800</code>). Give one; the other follows the image's shape.</p>
+      <p>Output size in pixels, <code>10</code> to <code>2000</code>. Give one; the other follows the image's shape. The longer side is at most <code>2000</code> (GIFs <code>800</code>), so bigger templates shrink to fit.</p>
     </div>
     <div>
       <div class="name"><code>background</code></div>
@@ -525,15 +525,11 @@ url = <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/a
   </div>
 
   <h2 id="formats">Formats</h2>
-  <p>The file extension picks the format. Each template's <code>blank</code> and <code>example</code> links already use the one that fits it best.</p>
+  <p>The file extension picks the format: JPEG or GIF. Each template's <code>blank</code> and <code>example</code> links already use the one that fits it.</p>
   <div class="params">
     <div>
       <div class="name"><code>.jpg</code></div>
-      <p>Photo templates (most of them). Usually 5–10 times smaller than PNG, so it loads fastest. <code>.jpeg</code> works too.</p>
-    </div>
-    <div>
-      <div class="name"><code>.png</code></div>
-      <p>Lossless. Best for templates that are flat drawings or screenshots. Any other extension, like <code>.webp</code>, redirects here.</p>
+      <p>Every still template. <code>.jpeg</code> works too. Any other extension, like <code>.png</code> or <code>.webp</code>, redirects to <code>.jpg</code> (old <code>.png</code> links keep working that way).</p>
     </div>
     <div>
       <div class="name"><code>.gif</code></div>
@@ -629,7 +625,7 @@ url = res.json()[<span class="ts">"url"</span>]</code></pre>
     </div>
     <div>
       <div class="name"><code>extension</code><span>default: what fits the template</span></div>
-      <p><code>"jpg"</code>, <code>"png"</code> or <code>"gif"</code>.</p>
+      <p><code>"jpg"</code> or <code>"gif"</code> (<code>"png"</code> gives a <code>.jpg</code> link).</p>
     </div>
     <div>
       <div class="name">Any <a href="#options">option</a></div>

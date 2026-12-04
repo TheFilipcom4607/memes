@@ -202,9 +202,10 @@
 
   // API image format for a template: animated ones play as GIF, photos are
   // much smaller (and faster) as JPEG, the rest stay PNG
+  // the API's format for a template: GIF for animated ones, else JPEG (the
+  // API makes no PNGs: .png links redirect to .jpg)
   function defaultExt(t) {
-    if (t.anim || t.animated) return 'gif';
-    return /\.jpe?g$/i.test(t.img || '') ? 'jpg' : 'png';
+    return t.anim || t.animated ? 'gif' : 'jpg';
   }
 
   /* ---------------------------------------------------- memegen URL escaping */

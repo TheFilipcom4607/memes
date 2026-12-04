@@ -52,7 +52,7 @@ https://memes.thefilip.com/api/images/drake/writing_docs/reading_the_readme.jpg
 
 ![Drake meme: writing docs / reading the readme](https://memes.thefilip.com/api/images/drake/writing_docs/reading_the_readme.jpg)
 
-Each part after the template is one text box, and `_` is a space. Options go in the query string (`?font=arial&color=yellow`), the extension picks PNG, JPG or GIF, and `POST /api/images` returns a finished link if you'd rather not escape text yourself.
+Each part after the template is one text box, and `_` is a space. Options go in the query string (`?font=arial&color=yellow`), the extension picks JPG or GIF (`.png` links redirect to `.jpg`), and `POST /api/images` returns a finished link if you'd rather not escape text yourself.
 
 The **[API docs](https://memes.thefilip.com/docs)** have everything else: all the options, text escapes, your own background images, the template list, and a playground to build links in.
 
@@ -91,13 +91,18 @@ preview_urls = false     # no preview URL for each version
 
 To deploy on every push, connect your fork to the Worker under *Workers & Pages → your Worker → Settings → Builds → Connect*, with root directory `worker`, build command `npm ci` and the default deploy command. The Worker's name has to match `name` in `wrangler.toml`.
 
-**Use the Workers Paid plan ($5/month) if you want the API to work reliably.** A new image takes about 100–200 ms of CPU (up to 500 ms when a template is loaded for the first time, and 0.3–2 s for a GIF), while the free plan allows 10 ms per request, so uncached images there often fail with error 1102. The editor itself costs no CPU, because static files are served without running the Worker.
+**Use the Workers Paid plan ($5/month) if you want the API to work reliably.** A new JPEG takes about 2–10 ms of CPU and a GIF 2–40 ms, but the first request for a template in a data center also prepares the template (tens of milliseconds, up to a second for big animated GIFs). The free plan allows 10 ms per request, so those requests can fail there with error 1102. The editor itself costs no CPU, because static files are served without running the Worker.
 
 ## How it works
 
 The editor, the docs' playground and the API all use the same layout code (`core.js`), so a URL renders the same meme the editor would.
 
-The API turns text into vector outlines with [opentype.js](https://github.com/opentypejs/opentype.js), puts them in an SVG and rasterizes it with [resvg](https://github.com/yisibl/resvg-js) (WebAssembly). Each template image is decoded once and kept in memory, so a request only draws its text over the pixels and encodes the result: JPEG with [MozJPEG](https://github.com/jamsinclair/jSquash), PNG with the runtime's own zlib. Anton (for Impact) and Arimo (for Arial) ship with the Worker; other fonts load from Fontsource, and characters a font doesn't have, like Cyrillic or Greek, fall back to Noto Sans, emoji to monochrome Noto Emoji.
+The API never decodes or encodes a whole image per request. Each template is prepared once per output size and kept in memory (and in Cloudflare's cache, so other isolates in the data center skip that step):
+
+- **JPEG** (`worker/src/jpeg.js`): the template's own DCT coefficients, re-encoded once as one baseline scan with a bit offset for every 16×16 block. A request re-encodes only the blocks under its text and copies every other block's bits as they are, so the picture loses no quality and the work depends on the size of the text, not the image. PNG and GIF backgrounds, and resized ones, are turned into a JPEG first.
+- **GIF** (`worker/src/gifout.js`): one palette for all frames and every frame pre-encoded as LZW in 16-row bands, each band a self-contained piece. A request re-encodes only the bands its text covers. Frames after the first only store what changed, so text that stays put costs little. Still templates get the text boxes as small extra frames on top of the picture.
+
+Text is drawn straight from glyph outlines ([opentype.js](https://github.com/opentypejs/opentype.js) parses the fonts) into those blocks (`worker/src/text.js`): an exact-area fill, and the outline as the shape grown by half its width, measured per pixel. Anton (for Impact) and Arimo (for Arial) ship with the Worker; other fonts load from Fontsource, and characters a font doesn't have, like Cyrillic or Greek, fall back to Noto Sans, emoji to monochrome Noto Emoji. There is no WebAssembly and nothing else to install.
 
 `npm test` in `worker/` runs the API in Node without a server and writes sample images to `test-out/`.
 

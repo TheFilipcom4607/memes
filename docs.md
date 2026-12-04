@@ -4,7 +4,7 @@ Put a template and your text in a URL and get an image back. Use it anywhere an 
 
 - No API key, no account
 - Open CORS
-- PNG, JPG and GIF
+- JPG and GIF
 - About 1,430 templates
 - Cached at the edge
 
@@ -110,15 +110,14 @@ Add these as query parameters, e.g. `?font=arial&color=yellow`. All of them are 
 | `case` | `upper` | `upper`, `none`, `lower` or `mock` (aLtErNaTiNg). |
 | `weight` | the font's | `400`, `700`, `900`… The closest weight the font has is used. |
 | `italic` | off | `true` for italic text. |
-| `width`, `height` | the template's size | Output size in pixels, 10 to 2000 (GIFs up to 800). Give one; the other follows the image's shape. |
+| `width`, `height` | the template's size | Output size in pixels, 10 to 2000. Give one; the other follows the image's shape. The longer side is at most 2000 (GIFs 800), so bigger templates shrink to fit. |
 | `background` | | An image URL to use instead of the template's picture. See [Your own background](#your-own-background). |
 
 ## Formats
 
-The file extension picks the format. Each template's blank and example links already use the one that fits it best.
+The file extension picks the format: JPEG or GIF. Each template's blank and example links already use the one that fits it.
 
-- **`.jpg`**: photo templates (most of them). Usually 5–10 times smaller than PNG, so it loads fastest. `.jpeg` works too.
-- **`.png`**: lossless. Best for templates that are flat drawings or screenshots. Any other extension, like `.webp`, redirects here.
+- **`.jpg`**: every still template. `.jpeg` works too. Any other extension, like `.png` or `.webp`, redirects to `.jpg` (old `.png` links keep working that way).
 - **`.gif`**: animated templates (like `fine`, `oprah`, `bongo`) play with your text on top. Still templates show the text boxes one after another. At most 800 pixels and 200 frames.
 
 ## Your own background
@@ -213,7 +212,7 @@ Response, `201 Created`:
 |---|---|---|
 | `template_id` | string, required | A template id, or `custom` with a `background`. |
 | `text` | array of strings | One string per text box, written as-is. |
-| `extension` | default: what fits the template | `"jpg"`, `"png"` or `"gif"`. |
+| `extension` | default: what fits the template | `"jpg"` or `"gif"` (`"png"` gives a `.jpg` link). |
 | any option | | Like `"font": "arial"`. It's added to the link as a query parameter. |
 
 ## Errors

@@ -4,11 +4,12 @@
 //   GET  /api/templates[?filter=]               template list
 //   GET  /api/templates/:id                     one template
 //   GET  /api/fonts                             font ids
-//   GET  /api/images/:id.png                    blank template
-//   GET  /api/images/:id/:line1/:line2.png      meme (.jpg for a smaller JPEG)
+//   GET  /api/images/:id.jpg                    blank template
+//   GET  /api/images/:id/:line1/:line2.jpg      meme (any other extension, like .png,
+//                                               redirects to .jpg)
 //   GET  /api/images/:id/:line1/:line2.gif      animated meme (animated templates play,
 //                                               still ones reveal the text box by box)
-//   GET  /api/images/custom/:line1.png?background=<url>
+//   GET  /api/images/custom/:line1.jpg?background=<url>
 //   POST /api/images  {template_id, text[], font?, color?, ...}  -> {url}
 //
 // Text in paths uses memegen's escapes: _ or - = space, __ = _, -- = -,
@@ -20,6 +21,8 @@ import { renderMeme, renderGif, imageInfo } from './render.js';
 import { fontIds } from './fonts.js';
 
 const TEMPLATES = new Map(templateList.map((t) => [t.id, t]));
+const fullList = new Map(); // origin -> /api/templates body
+let hay = null; // per template: the text ?filter= searches
 const MAX_LINES = 10;
 const MAX_TEXT = 500;
 const MAX_IMAGE = 8 * 1024 * 1024;
@@ -158,7 +161,7 @@ function styleOptions(get) {
   return o;
 }
 
-async function render(id, lines, opts, background, fetchFn, ext = 'png', cache = null) {
+async function render(id, lines, opts, background, fetchFn, ext = 'jpg', cache = null) {
   if (lines.length > MAX_LINES) throw new HttpError(414, `too many lines (max ${MAX_LINES})`);
   if (lines.join('').length > MAX_TEXT) throw new HttpError(414, `text too long (max ${MAX_TEXT} characters)`);
 
@@ -185,7 +188,7 @@ async function render(id, lines, opts, background, fetchFn, ext = 'png', cache =
     if (opts.italic) L.italic = true;
   });
   const size = { width: opts.width, height: opts.height };
-  return ext === 'gif' ? renderGif(bg, layers, size, fetchFn, cache) : renderMeme(bg, layers, size, fetchFn, ext, cache);
+  return ext === 'gif' ? renderGif(bg, layers, size, fetchFn, cache) : renderMeme(bg, layers, size, fetchFn, cache);
 }
 
 // what browsers and apps are told; the edge keeps images longer (index.js)
@@ -202,9 +205,9 @@ function indexJSON(origin) {
     docs: `${origin}/docs`,
     templates: `${origin}/api/templates`,
     fonts: `${origin}/api/fonts`,
-    images: `${origin}/api/images/{template}/{line1}/{line2}.png  (or .jpg: much smaller for photo templates)`,
+    images: `${origin}/api/images/{template}/{line1}/{line2}.jpg`,
     gif: `${origin}/api/images/{template}/{line1}/{line2}.gif  (animated templates play; still ones reveal the text box by box)`,
-    custom: `${origin}/api/images/custom/{line1}/{line2}.png?background={image url}`,
+    custom: `${origin}/api/images/custom/{line1}/{line2}.jpg?background={image url}`,
     example: `${origin}/api/images/drake/writing_tests/shipping_on_friday.jpg`,
     params: {
       font: `one of ${Object.keys(core.FONTS).join(', ')}, or "template" for memegen's font (default: impact, or arial on templates with white text panels like drake)`,
@@ -213,12 +216,12 @@ function indexJSON(origin) {
       case: 'upper (default), none, lower, mock',
       weight: '400, 700, 900 ...',
       italic: 'true',
-      width: 'output width 10-2000 (GIFs: up to 800)',
-      height: 'output height 10-2000 (GIFs: up to 800)',
+      width: 'output width 10-2000 (longest side at most 2000, GIFs 800)',
+      height: 'output height 10-2000 (longest side at most 2000, GIFs 800)',
       background: 'image URL to use instead of the template image',
     },
     escapes: { _: 'space', '-': 'space', __: '_', '--': '-', '~n': 'newline', '~q': '?', '~a': '&', '~p': '%', '~h': '#', '~s': '/', '~b': '\\', '~l': '<', '~g': '>', "''": '"' },
-    post: `POST ${origin}/api/images  {"template_id": "drake", "text": ["top", "bottom"], "font": "impact", "extension": "png"}  ->  {"url": ...}`,
+    post: `POST ${origin}/api/images  {"template_id": "drake", "text": ["top", "bottom"], "font": "impact", "extension": "jpg"}  ->  {"url": ...}`,
   };
 }
 
@@ -245,15 +248,21 @@ export async function handleApi(request, deps = {}) {
 
     if (path === '/api/templates') {
       const q = (url.searchParams.get('filter') || '').toLowerCase().trim();
-      let list = templateList;
-      if (q) {
-        const terms = q.split(/\s+/);
-        list = list.filter((t) => {
-          const hay = (t.id + ' ' + t.name + ' ' + (t.kw || []).join(' ') + ' ' + (t.ex || []).join(' ')).toLowerCase();
-          return terms.every((x) => hay.includes(x));
-        });
+      const headers = { 'cache-control': 'public, max-age=3600' };
+      if (!q) {
+        // the whole list (half a megabyte of JSON) is made once per isolate
+        let body = fullList.get(origin);
+        if (!body) {
+          body = new TextEncoder().encode(JSON.stringify(templateList.map((t) => templateJSON(t, origin)), null, 2));
+          if (fullList.size > 8) fullList.clear();
+          fullList.set(origin, body);
+        }
+        return new Response(body, { headers: { 'content-type': 'application/json; charset=utf-8', ...CORS, ...headers } });
       }
-      return json(list.map((t) => templateJSON(t, origin)), 200, { 'cache-control': 'public, max-age=3600' });
+      const terms = q.split(/\s+/);
+      hay = hay || templateList.map((t) => (t.id + ' ' + t.name + ' ' + (t.kw || []).join(' ') + ' ' + (t.ex || []).join(' ')).toLowerCase());
+      const list = templateList.filter((t, i) => terms.every((x) => hay[i].includes(x)));
+      return json(list.map((t) => templateJSON(t, origin)), 200, headers);
     }
 
     let m = path.match(/^\/api\/templates\/([^/]+)$/);
@@ -278,8 +287,10 @@ export async function handleApi(request, deps = {}) {
       for (const k of ['font', 'color', 'outline', 'case', 'weight', 'italic', 'width', 'height', 'background']) {
         if (body[k] != null && body[k] !== '') qs.set(k, String(body[k]));
       }
-      const ext = body.extension === 'jpeg' ? 'jpg' : body.extension || (id === 'custom' ? 'png' : core.defaultExt(TEMPLATES.get(id)));
-      if (!['png', 'jpg', 'gif'].includes(ext)) throw new HttpError(422, 'extension must be png, jpg or gif');
+      // PNG was a format once; asking for it now gets a JPEG
+      let ext = body.extension ? String(body.extension).toLowerCase() : id === 'custom' ? 'jpg' : core.defaultExt(TEMPLATES.get(id));
+      if (ext === 'jpeg' || ext === 'png') ext = 'jpg';
+      if (!['jpg', 'gif'].includes(ext)) throw new HttpError(422, 'extension must be jpg or gif');
       const segs = text.length ? '/' + text.map(core.encodeText).join('/') : '';
       const q = qs.toString();
       return json({ url: `${origin}/api/images/${encodeURIComponent(id)}${segs}.${ext}${q ? '?' + q : ''}` }, 201);
@@ -287,14 +298,15 @@ export async function handleApi(request, deps = {}) {
 
     if (path.startsWith('/api/images/') && (request.method === 'GET' || request.method === 'HEAD')) {
       const parts = path.slice('/api/images/'.length).split('/');
-      // extension: PNG, JPEG and GIF are rendered; anything else redirects to .png
+      // extension: JPEG and GIF are rendered; anything else (.png, .webp, none)
+      // redirects to .jpg, for good (.png used to be a format)
       const last = parts[parts.length - 1];
       const em = last.match(/\.([a-z0-9]+)$/i);
       let ext = em && em[1].toLowerCase();
       if (ext === 'jpeg') ext = 'jpg';
-      if (ext !== 'png' && ext !== 'jpg' && ext !== 'gif') {
-        const fixed = [...parts.slice(0, -1), (em ? last.slice(0, -em[0].length) : last) + '.png'].join('/');
-        return new Response(null, { status: 302, headers: { location: `${origin}/api/images/${fixed}${url.search}`, ...CORS } });
+      if (ext !== 'jpg' && ext !== 'gif') {
+        const fixed = [...parts.slice(0, -1), (em ? last.slice(0, -em[0].length) : last) + '.jpg'].join('/');
+        return new Response(null, { status: 301, headers: { location: `${origin}/api/images/${fixed}${url.search}`, 'cache-control': IMAGE_CACHE_CONTROL, ...CORS } });
       }
       parts[parts.length - 1] = last.slice(0, -em[0].length);
       let id, lines;

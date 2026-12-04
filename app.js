@@ -1567,7 +1567,7 @@ function apiLink() {
   const segs = texts.map((l) => MemeCore.encodeText(l.text));
   while (segs.length && segs[segs.length - 1] === '_') segs.pop();
   const t = templates.find((x) => x.id === tplId);
-  const ext = !t ? 'png' : t.anim && isAnimated() ? 'gif' : MemeCore.defaultExt({ img: t.img });
+  const ext = t && t.anim && isAnimated() ? 'gif' : 'jpg';
   let url = `${apiBase}images/${encodeURIComponent(tplId)}${segs.length ? '/' + segs.join('/') : ''}.${ext}`;
   // add ?font= when every box uses a font other than the template's default
   const fonts = new Set(texts.map((l) => l.font));

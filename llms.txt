@@ -1,6 +1,6 @@
 # memes
 
-> A free meme generator: an editor that runs in the browser, and an HTTP API that turns a URL into a meme image. No API key, no account, no watermark, open CORS. About 1,430 templates (from memegen and imgflip), output as PNG, JPG or GIF.
+> A free meme generator: an editor that runs in the browser, and an HTTP API that turns a URL into a meme image. No API key, no account, no watermark, open CORS. About 1,430 templates (from memegen and imgflip), output as JPG or GIF.
 
 - Editor: https://memes.thefilip.com/app
 - API docs (human-readable): https://memes.thefilip.com/docs
@@ -18,8 +18,7 @@ https://memes.thefilip.com/api/images/{template}/{text 1}/{text 2}.jpg
 https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday.jpg
 ```
 
-- `.jpg`: photo templates (most). 5-10x smaller than PNG. `.jpeg` also works.
-- `.png`: lossless, for drawings and screenshots. Any other extension redirects to `.png`.
+- `.jpg`: every still template. `.jpeg` also works. Any other extension (`.png`, `.webp`, ...) redirects (301) to `.jpg`; there is no PNG output.
 - `.gif`: animated templates (e.g. `fine`, `oprah`, `bongo`) play with the text on top; still templates reveal the boxes one by one. Max 800 px and 200 frames.
 - `/api/images/{template}.jpg` with no text is the blank template.
 - An empty box is `_`. Extra segments add more boxes (max 10 boxes, 500 characters in total).
@@ -35,7 +34,7 @@ content-type: application/json
 -> 201 {"url": "https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday~q.jpg"}
 ```
 
-Body fields: `template_id` (required), `text` (array of strings, one per box, written as-is), `extension` (`jpg`, `png` or `gif`; default fits the template), plus any option below.
+Body fields: `template_id` (required), `text` (array of strings, one per box, written as-is), `extension` (`jpg` or `gif`; default fits the template; `png` gives a `.jpg` link), plus any option below.
 
 ## Text escapes in URLs
 
@@ -65,7 +64,7 @@ Everything else, including accents, Cyrillic, Greek and emoji, can be written as
 - `case`: `upper` (default), `none`, `lower`, `mock`.
 - `weight`: `400`, `700`, `900`, ...
 - `italic`: `true`.
-- `width` / `height`: output size 10-2000 px (GIFs up to 800). Give one; the other keeps the aspect ratio.
+- `width` / `height`: output size 10-2000 px. Give one; the other keeps the aspect ratio. The longer side is capped at 2000 (GIFs 800).
 - `background`: an image URL to draw on instead of the template (see below).
 
 Example: `https://memes.thefilip.com/api/images/cmm/the_api_is_fast_now.jpg?color=yellow`

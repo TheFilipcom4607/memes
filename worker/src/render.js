@@ -1,19 +1,27 @@
-// Meme -> PNG, JPEG or GIF. The background is decoded once (resvg, WebAssembly)
-// and kept per isolate; each request only rasterises its text (as outlined
-// paths in an SVG, so it's tiny) and lays it over the background pixels.
+// Meme -> JPEG or GIF, without decoding or encoding a whole image per request.
+//
+// Each background is prepared once per output size into a "base" and kept
+// (per isolate, and in Cloudflare's cache per data center for new isolates):
+//   JPEG: the image's DCT coefficients, entropy coded with per-block offsets
+//         (jpeg.js). A request draws its text into the 16x16 cells it covers
+//         and re-encodes only the 8x8 blocks under them; every other block is
+//         copied as bits.
+//   GIF:  a palette and pre-encoded LZW bands of every frame (gifout.js). A
+//         request re-encodes only the bands its text covers.
+// Text is rasterised straight from glyph outlines into those cells (text.js).
 
-import { Resvg } from '@resvg/resvg-wasm';
-import encodeJpeg from '@jsquash/jpeg/encode.js';
 import core from '../../core.js';
 import gif from '../../gif.js';
-import { fontStack } from './fonts.js';
+import * as jpeg from './jpeg.js';
+import { decodePng } from './png.js';
+import { renderOverlay, newOverlay, drawLayer, loadFonts, releaseOverlay } from './text.js';
+import { makeGifBase, renderAnimated, renderReveal, serializeGifBase, deserializeGifBase, gifBaseBytes } from './gifout.js';
 
-export const GIF_MAX_SIZE = 800;     // longest side of a GIF
+export const JPEG_MAX_SIZE = 2000;  // longest side of a JPEG
+export const GIF_MAX_SIZE = 800;    // longest side of a GIF
 export const GIF_MAX_FRAMES = 200;
-const GIF_MAX_PIXELS = 40e6;         // width * height * frames
-
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-const n = (v) => Math.round(v * 100) / 100;
+const GIF_MAX_PIXELS = 25e6;        // width * height * frames (a base holds a byte per pixel)
+const JPEG_QUALITY = 88;            // for backgrounds that aren't a JPEG of the right size
 
 // width/height from the first bytes of a PNG / JPEG / GIF / WebP
 export function imageInfo(b) {
@@ -42,193 +50,170 @@ export function imageInfo(b) {
   return null;
 }
 
-function base64(bytes) {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return btoa(s);
+/**
+ * Output size for a w x h background: out.width or out.height (the other side
+ * follows the aspect ratio), else the original size; the longest side at most max.
+ */
+export function outputSize(w, h, out, max) {
+  let W = w, H = h;
+  if (out.width) { W = out.width; H = (h * W) / w; } else if (out.height) { H = out.height; W = (w * H) / h; }
+  const k = Math.min(1, max / Math.max(W, H));
+  return { w: Math.max(1, Math.round(W * k)), h: Math.max(1, Math.round(H * k)) };
 }
 
-// no emoji shaping here (opentype.js applies no GSUB for these), so emoji
-// sequences render as their parts; skin tones would add a stray swatch and
-// keycaps a stray box, so those modifiers are dropped instead
-const EMOJI_MODIFIERS = /[\u20E3\u{1F3FB}-\u{1F3FF}]/gu;
+/* ---------------------------------------------------------------- bases */
 
-// text layers -> SVG elements
-async function textElements(layers, fetchFn) {
-  let body = '';
-  for (const L of layers) {
-    if (L.hidden) continue;
-    const text = core.transformText(L).replace(EMOJI_MODIFIERS, '');
-    const stack = await fontStack(L.font, L.weight, text, fetchFn);
-    // transform: 'none', the text is already transformed (layoutText would
-    // otherwise re-derive it from L.text, unstripped)
-    const { size, lines } = core.layoutText({ ...L, text, transform: 'none' }, (s) => (str) => stack.measure(str, s));
-    let g = '';
-    if (L.fillOn) g += `<rect x="${n(-L.w / 2)}" y="${n(-L.h / 2)}" width="${n(L.w)}" height="${n(L.h)}" fill="${esc(L.fill)}"/>`;
-    if (lines.length) {
-      const { x, ys, lw } = core.lineLayout(L, size, lines.length);
-      const off = stack.middleToBaseline(size);
-      // one path per line; italic is a skew around the line's own baseline
-      const paths = lines.map((ln, i) => {
-        const width = stack.measure(ln, size);
-        const lx = L.align === 'left' ? x : L.align === 'right' ? x - width : x - width / 2;
-        const by = ys[i] + off;
-        const t = L.italic ? ` transform="translate(${n(lx)} ${n(by)}) skewX(-12) translate(${n(-lx)} ${n(-by)})"` : '';
-        return { d: stack.path(ln, lx, by, size), t };
-      }).filter((p) => p.d);
-      // all outlines first, then all fills, so a line's outline never covers another line
-      if (lw > 0) {
-        for (const p of paths) g += `<path${p.t} d="${p.d}" fill="none" stroke="${esc(L.stroke)}" stroke-width="${n(lw)}" stroke-linejoin="round" stroke-miterlimit="2"/>`;
-      }
-      for (const p of paths) g += `<path${p.t} d="${p.d}" fill="${esc(L.color)}"/>`;
+// bases by key, least recently used first
+class Lru {
+  constructor(budget) { this.budget = budget; this.map = new Map(); this.bytes = 0; }
+  get(key) {
+    const e = this.map.get(key);
+    if (!e) return null;
+    this.map.delete(key);
+    this.map.set(key, e);
+    return e.v;
+  }
+  set(key, v, n) {
+    if (this.map.has(key)) return;
+    this.map.set(key, { v, n });
+    this.bytes += n;
+    for (const [k, e] of this.map) {
+      if (this.bytes <= this.budget || k === key) break;
+      this.map.delete(k);
+      this.bytes -= e.n;
     }
-    body += `<g transform="translate(${n(L.x + L.w / 2)} ${n(L.y + L.h / 2)}) rotate(${n(L.rot)})">${g}</g>`;
   }
-  return body;
 }
+const jpegBases = new Lru(32e6);
+const gifBases = new Lru(64e6);
+const building = new Map(); // key -> Promise, so requests arriving together build once
 
-const bgElements = (bg) =>
-  `<rect width="${bg.w}" height="${bg.h}" fill="#fff"/>` +
-  `<image href="data:${bg.mime};base64,${base64(bg.bytes)}" x="0" y="0" width="${bg.w}" height="${bg.h}" preserveAspectRatio="none"/>`;
-
-function fitFor(w, h, out, max) {
-  if (out.width) return { mode: 'width', value: Math.min(out.width, max) };
-  if (out.height) return { mode: 'height', value: Math.min(out.height, max) };
-  if (Math.max(w, h) > max) return w >= h ? { mode: 'width', value: max } : { mode: 'height', value: max };
-  return { mode: 'original' };
-}
-
-// SVG -> { pixels (premultiplied RGBA), width, height }
-function rasterize(w, h, body, fitTo) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
-  const r = new Resvg(svg, { fitTo, font: { loadSystemFonts: false } });
-  const img = r.render();
-  const res = { pixels: img.pixels, width: img.width, height: img.height };
-  img.free();
-  r.free();
-  return res;
-}
-
-// Decoded backgrounds at output size, most recently used last. A 1200x1200
-// template is 5.8 MB of pixels, so this holds a handful. A new isolate first
-// looks in the shared cache (Cloudflare's cache, per data center), so a
-// template is decoded about once per data center rather than once per isolate.
-const BG_BUDGET = 40e6;
-const bgCache = new Map();
-const bgLoading = new Map(); // key -> Promise, so requests arriving together decode once
-let bgBytes = 0;
-
-async function loadBg(bg, fitTo, shared, key) {
-  const hit = shared && await shared.match(key);
-  if (hit) return { pixels: new Uint8Array(await hit.arrayBuffer()), width: +hit.headers.get('x-width'), height: +hit.headers.get('x-height') };
-  const img = rasterize(bg.w, bg.h, bgElements(bg), fitTo);
-  if (shared) shared.put(key, new Response(img.pixels.slice(), { headers: { 'x-width': img.width, 'x-height': img.height } }));
-  return img;
-}
-
-async function bgPixels(bg, fitTo, shared) {
-  const key = bg.url + ' ' + JSON.stringify(fitTo);
-  let img = bgCache.get(key);
-  if (img) {
-    bgCache.delete(key);
-    bgCache.set(key, img);
-    return img;
-  }
-  if (bgLoading.has(key)) return bgLoading.get(key); // another request is decoding it and will cache it
-  const p = loadBg(bg, fitTo, shared, key);
-  bgLoading.set(key, p);
-  try {
-    img = await p;
-  } finally {
-    bgLoading.delete(key);
-  }
-  bgBytes += img.pixels.length;
-  while (bgBytes > BG_BUDGET && bgCache.size) {
-    const [k, old] = bgCache.entries().next().value;
-    bgCache.delete(k);
-    bgBytes -= old.pixels.length;
-  }
-  bgCache.set(key, img);
-  return img;
-}
-
-// premultiplied text pixels over an opaque background, into out
-function over(out, base, top) {
-  for (let i = 0; i < out.length; i += 4) {
-    const ta = top[i + 3];
-    if (ta === 0) {
-      out[i] = base[i]; out[i + 1] = base[i + 1]; out[i + 2] = base[i + 2];
-    } else if (ta === 255) {
-      out[i] = top[i]; out[i + 1] = top[i + 1]; out[i + 2] = top[i + 2];
-    } else {
-      const k = 1 - ta / 255;
-      out[i] = top[i] + base[i] * k; out[i + 1] = top[i + 1] + base[i + 1] * k; out[i + 2] = top[i + 2] + base[i + 2] * k;
-    }
-    out[i + 3] = 255;
-  }
-  return out;
-}
-
-// background + text as RGBA pixels at output size
-async function composite(bg, layers, fitTo, fetchFn, shared) {
-  const base = await bgPixels(bg, fitTo, shared);
-  const text = rasterize(bg.w, bg.h, await textElements(layers, fetchFn), fitTo);
-  return { pixels: over(new Uint8ClampedArray(base.pixels.length), base.pixels, text.pixels), width: base.width, height: base.height };
-}
-
-// PNG (RGB, no filtering) using the runtime's native zlib
-const CRC = new Uint32Array(256).map((_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-function chunk(type, data) {
-  const out = new Uint8Array(12 + data.length);
-  const v = new DataView(out.buffer);
-  v.setUint32(0, data.length);
-  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-  out.set(data, 8);
-  let c = 0xffffffff;
-  for (let i = 4; i < 8 + data.length; i++) c = CRC[(c ^ out[i]) & 255] ^ (c >>> 8);
-  v.setUint32(8 + data.length, (c ^ 0xffffffff) >>> 0);
-  return out;
-}
-async function encodePng({ pixels, width, height }) {
-  const raw = new Uint8Array((width * 3 + 1) * height);
-  for (let y = 0, o = 0, i = 0; y < height; y++) {
-    raw[o++] = 0;
-    for (let x = 0; x < width; x++, i += 4) { raw[o++] = pixels[i]; raw[o++] = pixels[i + 1]; raw[o++] = pixels[i + 2]; }
-  }
-  const z = new CompressionStream('deflate');
-  const w = z.writable.getWriter();
-  w.write(raw);
-  w.close();
-  const idat = new Uint8Array(await new Response(z.readable).arrayBuffer());
-  const ihdr = new Uint8Array(13);
-  const v = new DataView(ihdr.buffer);
-  v.setUint32(0, width); v.setUint32(4, height);
-  ihdr.set([8, 2, 0, 0, 0], 8); // 8-bit RGB
-  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', idat), chunk('IEND', new Uint8Array(0))];
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let o = 0;
-  for (const p of parts) { out.set(p, o); o += p.length; }
-  return out;
-}
-
-// baseline (not progressive) MozJPEG: about twice as fast, barely bigger
-const JPEG = { quality: 85, progressive: false };
+const jpegBytes = (b) => b.bits.length + b.mcuOff.byteLength + b.dcPred.byteLength + 4096;
 
 /**
- * bg: { url, bytes: Uint8Array, mime, w, h }
- * layers: text layers (core.TEXT_DEFAULTS shape) in image pixel coordinates
- * out: { width?, height?, max? } output size
- * ext: 'png' or 'jpg'
- * shared: optional { match(key), put(key, Response) } cache for decoded backgrounds
+ * A base from the isolate, else from the shared cache, else built (and put
+ * in both). shared: { match(key), put(key, Response) } or null.
  */
-export async function renderMeme(bg, layers, out = {}, fetchFn = fetch, ext = 'png', shared = null) {
-  const img = await composite(bg, layers, fitFor(bg.w, bg.h, out, out.max || 2000), fetchFn, shared);
-  if (ext === 'jpg') return new Uint8Array(await encodeJpeg({ data: img.pixels, width: img.width, height: img.height }, JPEG));
-  return encodePng(img);
+async function getBase(lru, key, shared, build, kind) {
+  const hit = lru.get(key);
+  if (hit) return hit;
+  if (building.has(key)) return building.get(key);
+  const p = (async () => {
+    const res = shared && await shared.match(key).catch(() => null);
+    if (res) {
+      try { return kind.load(new Uint8Array(await res.arrayBuffer())); } catch { /* old or broken entry: build it */ }
+    }
+    const base = await build();
+    if (shared) shared.put(key, new Response(kind.save(base)));
+    return base;
+  })();
+  building.set(key, p);
+  try {
+    const base = await p;
+    lru.set(key, base, kind.bytes(base));
+    return base;
+  } finally {
+    building.delete(key);
+  }
+}
+const JPEG_KIND = { load: jpeg.deserializeBase, save: jpeg.serializeBase, bytes: jpegBytes };
+const GIF_KIND = { load: deserializeGifBase, save: serializeGifBase, bytes: (b) => gifBaseBytes(b) * 1.3 + 32768 };
+
+// alpha over white, in place
+function flatten(rgba) {
+  for (let i = 3; i < rgba.length; i += 4) {
+    const a = rgba[i];
+    if (a === 255) continue;
+    const k = 255 - a;
+    rgba[i - 3] = (rgba[i - 3] * a + 255 * k) / 255;
+    rgba[i - 2] = (rgba[i - 2] * a + 255 * k) / 255;
+    rgba[i - 1] = (rgba[i - 1] * a + 255 * k) / 255;
+    rgba[i] = 255;
+  }
+  return rgba;
+}
+
+// the background's (first frame's) pixels at full size, over white
+async function sourcePixels(bg) {
+  if (bg.mime === 'image/jpeg') return jpeg.frameToRGBA(jpeg.decodeCoefficients(bg.bytes));
+  if (bg.mime === 'image/png') return flatten((await decodePng(bg.bytes)).rgba);
+  if (bg.mime === 'image/gif') {
+    let first = null;
+    gif.decode(bg.bytes, (rgba) => { first = rgba.slice(); return false; });
+    if (!first) throw new Error('GIF without frames');
+    return flatten(first);
+  }
+  throw new Error(`can't decode ${bg.mime}`);
+}
+
+function jpegBase(bg, W, H, shared) {
+  return getBase(jpegBases, `jpg ${W}x${H} ${bg.url}`, shared, async () => {
+    if (bg.mime === 'image/jpeg' && W === bg.w && H === bg.h) {
+      // the JPEG's own coefficients: no loss, nothing to decode
+      const frame = jpeg.decodeCoefficients(bg.bytes);
+      if (jpeg.canUseCoefficients(frame)) return jpeg.makeBase(frame);
+      return jpeg.makeBase(jpeg.fromPixels(jpeg.frameToRGBA(frame), W, H, JPEG_QUALITY));
+    }
+    const px = gif.resize(await sourcePixels(bg), bg.w, bg.h, W, H);
+    return jpeg.makeBase(jpeg.fromPixels(px, W, H, JPEG_QUALITY));
+  }, JPEG_KIND);
+}
+
+// number of frames in a GIF (up to 2), without decoding them
+function isAnimated(b) {
+  if (!gif.isGif(b)) return false;
+  let p = 13 + (b[10] & 0x80 ? 3 * (2 << (b[10] & 7)) : 0), n = 0;
+  const skip = () => { while (p < b.length) { const k = b[p++]; if (!k) break; p += k; } };
+  while (p < b.length) {
+    const c = b[p++];
+    if (c === 0x21) { p++; skip(); } else if (c === 0x2c) {
+      if (++n > 1) return true;
+      const f = b[p + 8];
+      p += 9 + (f & 0x80 ? 3 * (2 << (f & 7)) : 0) + 1;
+      skip();
+    } else break;
+  }
+  return false;
+}
+
+function gifBase(bg, W, H, animated, shared) {
+  return getBase(gifBases, `gif ${W}x${H} ${animated ? 'anim' : 'still'} ${bg.url}`, shared, async () => {
+    if (!animated) {
+      const px = gif.resize(await sourcePixels(bg), bg.w, bg.h, W, H);
+      return makeGifBase(W, H, (fn) => fn(px, 0));
+    }
+    return makeGifBase(W, H, (fn) => {
+      let frames = 0, pixels = 0;
+      gif.decode(bg.bytes, (rgba, delay) => {
+        const px = gif.resize(rgba, bg.w, bg.h, W, H);
+        fn(flatten(px === rgba ? rgba.slice() : px), delay);
+        pixels += W * H;
+        return ++frames < GIF_MAX_FRAMES && pixels < GIF_MAX_PIXELS;
+      });
+    });
+  }, GIF_KIND);
+}
+
+/* --------------------------------------------------------------- render */
+
+/**
+ * JPEG.
+ * bg: { url, bytes: Uint8Array, mime, w, h }
+ * layers: text layers (core.TEXT_DEFAULTS shape) in background pixel coordinates
+ * out: { width?, height? } output size
+ * shared: optional { match(key), put(key, Response) } cache for bases
+ */
+export async function renderMeme(bg, layers, out = {}, fetchFn = fetch, shared = null) {
+  const { w, h } = outputSize(bg.w, bg.h, out, JPEG_MAX_SIZE);
+  const [base, overlay] = await Promise.all([
+    jpegBase(bg, w, h, shared),
+    renderOverlay(layers, bg.w, bg.h, w, h, fetchFn, 'ycc'),
+  ]);
+  try {
+    return jpeg.patch(base, overlay);
+  } finally {
+    releaseOverlay(overlay);
+  }
 }
 
 /**
@@ -236,51 +221,23 @@ export async function renderMeme(bg, layers, out = {}, fetchFn = fetch, ext = 'p
  * background gets memegen's "reveal": the text boxes appear one at a time.
  */
 export async function renderGif(bg, layers, out = {}, fetchFn = fetch, shared = null) {
-  const fitTo = fitFor(bg.w, bg.h, out, GIF_MAX_SIZE);
-  const frameCount = bg.mime === 'image/gif' ? countFrames(bg.bytes) : 1;
-
-  if (frameCount > 1) {
-    const text = rasterize(bg.w, bg.h, await textElements(layers, fetchFn), fitTo);
-    const W = text.width, H = text.height, top = text.pixels;
-    const enc = new gif.Encoder(W, H);
-    const frame = new Uint8ClampedArray(W * H * 4);
-    let pixels = 0, frames = 0;
-    gif.decode(bg.bytes, (rgba, delay) => {
-      const src = gif.resize(rgba, bg.w, bg.h, W, H);
-      for (let i = 0; i < frame.length; i += 4) {
-        // frame over white, then the text (premultiplied) over that
-        const a = src[i + 3], ta = top[i + 3];
-        if (a === 255 && ta === 0) {
-          frame[i] = src[i]; frame[i + 1] = src[i + 1]; frame[i + 2] = src[i + 2];
-        } else {
-          const af = a / 255, k = 1 - ta / 255;
-          for (let c = 0; c < 3; c++) frame[i + c] = top[i + c] + (src[i + c] * af + 255 * (1 - af)) * k;
-        }
-        frame[i + 3] = 255;
-      }
-      enc.addFrame(frame, delay);
-      pixels += W * H;
-      frames++;
-      return frames < GIF_MAX_FRAMES && pixels < GIF_MAX_PIXELS;
-    });
-    return enc.finish();
+  const { w, h } = outputSize(bg.w, bg.h, out, GIF_MAX_SIZE);
+  const animated = bg.mime === 'image/gif' && isAnimated(bg.bytes);
+  const [base] = await Promise.all([gifBase(bg, w, h, animated, shared), loadFonts(layers, fetchFn)]);
+  if (base.frames.length > 1) {
+    const overlay = await renderOverlay(layers, bg.w, bg.h, w, h, fetchFn, 'rgb');
+    try {
+      return renderAnimated(base, overlay, layers);
+    } finally {
+      releaseOverlay(overlay);
+    }
   }
-
   // still background: text boxes appear in order, like memegen
   const shown = layers.filter((L) => !L.hidden && (L.fillOn || core.transformText(L).trim()));
-  const base = await bgPixels(bg, fitTo, shared);
-  const enc = new gif.Encoder(base.width, base.height);
-  const frame = new Uint8ClampedArray(base.pixels.length);
-  for (let k = 0; k <= shown.length; k++) {
-    // (no text at all: a one-frame GIF)
-    const text = rasterize(bg.w, bg.h, await textElements(shown.slice(0, k), fetchFn), fitTo);
-    enc.addFrame(over(frame, base.pixels, text.pixels), k === 0 ? 800 : k === shown.length ? 3000 : 1500);
+  const overlay = newOverlay(w, h, 'rgb');
+  try {
+    return await renderReveal(base, overlay, shown, (k) => drawLayer(overlay, shown[k], w / bg.w, h / bg.h, fetchFn));
+  } finally {
+    releaseOverlay(overlay);
   }
-  return enc.finish();
-}
-
-function countFrames(bytes) {
-  let n = 0;
-  gif.decode(bytes, () => ++n < 2);
-  return n;
 }
