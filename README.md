@@ -111,3 +111,11 @@ python3 tools/build_templates.py --pages 0  # memegen + imgflip top 100 only
 ```
 
 The template images load live from `api.memegen.link` and `i.imgflip.com`.
+
+### Updating the example memes
+
+The docs' random quick start memes and the gallery page (`/gallery`) both come from `examples.js`. After changing it, rebuild `gallery.html` and `sitemap.xml`, which lists every gallery image for search engines:
+
+```sh
+node tools/build_gallery.js
+```
