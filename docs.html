@@ -353,6 +353,7 @@ main ul.chips li { margin: 0; font-size: 13px; padding: 3px 10px; border: 1px so
   <a href="#templates">Templates &amp; fonts</a>
   <a href="#post">POST</a>
   <a href="#errors">Errors</a>
+  <a href="#identify">Calling it from code</a>
 </aside>
 
 <main>
@@ -649,6 +650,29 @@ url = res.json()[<span class="ts">"url"</span>]</code></pre>
     </tbody>
   </table>
   <p>Every image is cached at the edge for a day, so after the first request a link loads instantly.</p>
+
+  <h2 id="identify">Calling it from code</h2>
+  <p>There's no key or sign-up, but if you call the API from a bot, script, app or AI agent, please say who you are in the <code>User-Agent</code> header: its name, a link or email for whoever runs it, and what it's for. Then if something goes wrong, I can reach you instead of guessing.</p>
+  <div class="code">
+    <div class="bar"><span>Header</span></div>
+<pre><code>User-Agent: MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot)</code></pre>
+  </div>
+  <div class="code" data-tabs>
+    <div class="bar">
+      <button class="on">curl</button><button>JavaScript</button><button>Python</button>
+    </div>
+<pre><code>curl -o meme.jpg -A <span class="ts">"MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot)"</span> \
+  <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/api/images/drake/writing_tests/shipping_on_friday.jpg"</span></code></pre>
+<pre hidden><code><span class="tk">const</span> res = <span class="tk">await</span> fetch(<span class="ts">'<span class="origin">https://memes.thefilip.com</span>/api/images/drake/writing_tests/shipping_on_friday.jpg'</span>, {
+  headers: { <span class="ts">'user-agent'</span>: <span class="ts">'MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot)'</span> },
+});</code></pre>
+<pre hidden><code><span class="tk">import</span> requests
+
+res = requests.get(<span class="ts">"<span class="origin">https://memes.thefilip.com</span>/api/images/drake/writing_tests/shipping_on_friday.jpg"</span>, headers={
+    <span class="ts">"User-Agent"</span>: <span class="ts">"MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot)"</span>,
+})</code></pre>
+  </div>
+  <p class="muted">Put it in the header, not in the URL: extra query parameters make every link unique, so they miss the edge cache, and they stick to every link you share. Browsers don't let pages set <code>User-Agent</code>, and that's fine; just embed the image link as usual.</p>
 
   <footer>
     <a href="./">Home</a> · <a href="app.html">Editor</a> · JSON index at <a href="api">/api</a>

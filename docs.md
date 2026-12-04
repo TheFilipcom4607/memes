@@ -230,3 +230,37 @@ Errors come back as JSON, `{ "error": "…" }`, with one of these statuses:
 | 422 | Bad option, e.g. an unknown font or color |
 
 Every image is cached at the edge for a day, so after the first request a link loads instantly.
+
+## Calling it from code
+
+There's no key or sign-up, but if you call the API from a bot, script, app or AI agent, please say who you are in the `User-Agent` header: its name, a link or email for whoever runs it, and what it's for. Then if something goes wrong, I can reach you instead of guessing.
+
+```
+User-Agent: MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot)
+```
+
+curl:
+
+```sh
+curl -o meme.jpg -A "MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot)" \
+  "https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday.jpg"
+```
+
+JavaScript (Node, Deno, Bun, Workers):
+
+```js
+const res = await fetch('https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday.jpg', {
+  headers: { 'user-agent': 'MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot)' },
+});
+```
+
+Python:
+
+```python
+import requests
+res = requests.get("https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday.jpg", headers={
+    "User-Agent": "MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot)",
+})
+```
+
+Put it in the header, not in the URL: extra query parameters make every link unique, so they miss the edge cache, and they stick to every link you share. Browsers don't let pages set `User-Agent`, and that's fine; just embed the image link as usual.
