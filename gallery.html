@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meme gallery: memes made with the free meme API · memes</title>
+<meta name="description" content="64 example memes made with a free meme API and generator: programming jokes, side projects and classics like Drake, Distracted Boyfriend and This Is Fine. Each one is just a URL.">
+<link rel="canonical" href="https://memes.thefilip.com/gallery">
+<meta name="color-scheme" content="dark">
+<style>html{background:#111214}</style>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Arimo&family=Comic+Neue:wght@400;700&family=Kalam:wght@400;700&family=Oswald:wght@400;700&family=Roboto:wght@400;700;900&family=Titillium+Web:wght@400;600;700;900&display=swap">
+<!-- styles inlined from site.css; edit that file and re-inline here -->
+<style>
+/* homepage + docs */
+:root {
+  --bg: #111214;
+  --panel: #17181b;
+  --line: #26282d;
+  --input: #0e0f11;
+  --text: #e4e5e7;
+  --muted: #8a8e96;
+  --accent: #4a8cff;
+  --accent-h: #5e9aff;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.muted { color: var(--muted); }
+
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+
+nav {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+nav .wrap { display: flex; align-items: center; gap: 18px; height: 50px; }
+nav .logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; line-height: 1.1; color: var(--text); margin-right: auto; }
+nav .logo small { display: block; font-size: 10.5px; font-weight: 500; line-height: 1.3; color: var(--muted); }
+nav .logo .thumb { font-size: 20px; line-height: 1; }
+nav a { color: var(--muted); }
+nav a:hover, nav a.on { color: var(--text); text-decoration: none; }
+nav a.gh {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px;
+  border: 1px solid #30333a; border-radius: 6px; background: #222429; color: var(--text); font-size: 13.5px; font-weight: 600;
+}
+nav a.gh:hover { background: #2b2e34; }
+nav a.gh svg { width: 16px; height: 16px; fill: currentColor; }
+
+h1 { font-size: 34px; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
+h2 { font-size: 20px; margin: 44px 0 12px; }
+h3 { font-size: 16px; margin: 28px 0 8px; }
+p { margin: 0 0 12px; }
+
+.hero { padding: 56px 0 8px; }
+.hero p { font-size: 17px; color: #c3c5ca; max-width: 620px; }
+.actions { display: flex; gap: 10px; margin: 22px 0 0; flex-wrap: wrap; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 6px;
+  border: 1px solid #30333a;
+  background: #222429;
+  color: var(--text);
+  font-weight: 600;
+}
+.btn:hover { background: #2b2e34; text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-h); }
+
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 36px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.features li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.features b { display: block; }
+.features span { color: var(--muted); font-size: 14px; }
+
+code, pre, kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13.5px;
+}
+code { background: var(--input); border: 1px solid #23262b; border-radius: 4px; padding: 1px 5px; }
+pre {
+  background: var(--input);
+  border: 1px solid #23262b;
+  border-radius: 6px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+pre code { background: none; border: 0; padding: 0; }
+
+.example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 18px;
+  align-items: start;
+}
+.example pre { white-space: pre-wrap; word-break: break-all; }
+.example img { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); background: var(--input); }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 14px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+th, td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--panel); color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+
+.note {
+  border: 1px solid #3a3320;
+  background: #1d1a12;
+  color: #e6d7a8;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin: 18px 0;
+  font-size: 14px;
+}
+
+/* docs URL builder */
+.builder {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 18px;
+}
+.builder label { display: block; font-size: 12.5px; color: var(--muted); margin: 0 0 3px; }
+.builder .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.builder .row.three { grid-template-columns: 1fr 1fr 1fr; }
+.builder input, .builder select {
+  width: 100%;
+  height: 34px;
+  background: var(--input);
+  border: 1px solid #2b2e33;
+  border-radius: 5px;
+  color: var(--text);
+  padding: 0 9px;
+  font: inherit;
+  font-size: 14px;
+}
+.builder input:focus, .builder select:focus { outline: none; border-color: var(--accent); }
+.builder .url { display: flex; gap: 8px; margin-top: 4px; }
+.builder .url input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+.builder .url button {
+  height: 34px; padding: 0 12px; border-radius: 5px; border: 1px solid var(--accent);
+  background: var(--accent); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.builder .preview { position: relative; display: grid; place-items: center; min-height: 200px; background: var(--input); border-radius: 6px; border: 1px solid var(--line); padding: 8px; }
+.builder .preview canvas, .builder .preview img { grid-area: 1 / 1; max-width: 100%; max-height: 340px; display: block; }
+.builder .preview [hidden] { display: none; }
+.builder .preview .state {
+  position: absolute; left: 8px; bottom: 8px; font-size: 11.5px; color: var(--muted);
+  background: rgba(14, 15, 17, .85); border-radius: 4px; padding: 1px 7px;
+}
+
+/* docs page */
+.wrap.wide { max-width: 1140px; }
+.docs { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 44px; }
+.docs main { max-width: 860px; min-width: 0; }
+.side {
+  position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto;
+  display: flex; flex-direction: column; padding: 40px 0 20px; font-size: 14px;
+}
+.side a { color: var(--muted); padding: 4px 10px; border-radius: 5px; }
+.side a:hover { color: var(--text); text-decoration: none; }
+.side a.on { color: var(--text); background: var(--panel); }
+.side b { margin: 16px 10px 4px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: #6a6e76; }
+
+.docs h2 { font-size: 22px; letter-spacing: -0.01em; margin: 60px 0 14px; scroll-margin-top: 24px; }
+.docs main p { color: #c9cbd0; }
+.docs main p.muted { color: var(--muted); }
+.docs .part {
+  margin: 80px 0 0; padding-top: 22px; border-top: 1px solid var(--line);
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+}
+.docs .part + h2 { margin-top: 14px; }
+
+/* inline code: a soft tint instead of a bordered box */
+.docs main code { background: rgba(255, 255, 255, .07); border: 0; border-radius: 4px; padding: 1px 5px; font-size: .88em; color: #e6e7ea; }
+.docs pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+
+/* code blocks with a title bar (tabs or a label) and a Copy button */
+.code { border: 1px solid #24262b; border-radius: 8px; overflow: hidden; background: #0c0d0f; margin: 0 0 16px; }
+.code .bar {
+  display: flex; align-items: center; min-height: 38px; padding: 0 4px;
+  background: #141518; border-bottom: 1px solid #24262b; overflow-x: auto; scrollbar-width: none;
+}
+.code .bar > span { padding: 0 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.code .bar > .status { padding: 0; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: #7ee787; }
+.code .bar button {
+  flex: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
+  font: inherit; font-size: 13px; padding: 9px 10px 7px; cursor: pointer;
+}
+.code .bar button:hover { color: var(--text); }
+.code .bar button.on { color: var(--text); border-bottom-color: var(--accent); }
+.code .bar .copy { position: sticky; right: 0; margin-left: auto; background: #141518; border: 0; font-size: 12.5px; }
+.docs .code pre { border: 0; border-radius: 0; margin: 0; background: none; padding: 14px 16px; font-size: 13px; line-height: 1.6; }
+.tk { color: #ff7b72; }
+.ts { color: #a5d6ff; }
+.ta, .tn { color: #79c0ff; }
+.tg { color: #7ee787; }
+.tc { color: #7d8590; }
+
+/* the quick start link */
+.hello { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 24px; align-items: start; margin-bottom: 20px; }
+.hello img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: var(--input); }
+.hello .ad { display: block; margin-top: 8px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.hello .ad b { color: var(--text); font-weight: 600; }
+.hello .ad:hover { text-decoration: none; color: var(--text); }
+.hello .ad[hidden] { display: none; }
+.docs pre.url {
+  position: relative; font-size: 14.5px; white-space: pre-wrap; overflow-wrap: anywhere;
+  padding: 14px 72px 14px 16px; border-radius: 8px; background: #0c0d0f; border-color: #24262b;
+}
+pre.url b { color: #ffd479; font-weight: 600; }
+pre.url .copy {
+  position: absolute; top: 10px; right: 10px; opacity: 0; cursor: pointer;
+  font: 12px system-ui, sans-serif; color: var(--text); background: #25282e; border: 1px solid #34373e; border-radius: 4px; padding: 2px 8px;
+}
+pre.url:hover .copy, pre.url .copy:focus { opacity: 1; }
+.code .bar .copy { color: var(--muted); cursor: pointer; padding: 9px 10px 7px; }
+.code .bar .copy:hover { color: var(--text); }
+
+/* endpoints: method badge, path, what it does */
+.endpoints { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin: 0 0 16px; }
+.endpoints > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 14px; }
+.endpoints > div + div { border-top: 1px solid var(--line); }
+.docs .endpoints code { background: none; padding: 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.endpoints > div > span:last-child:not(.method) { margin-left: auto; color: var(--muted); font-size: 13.5px; }
+.method {
+  font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .03em;
+  padding: 4px 7px; border-radius: 4px; color: #7ee787; background: rgba(46, 160, 67, .15);
+}
+.method.post { color: #79c0ff; background: rgba(56, 139, 253, .15); }
+
+/* parameter lists */
+.params { border-top: 1px solid var(--line); margin: 0 0 16px; }
+.params > div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.params .name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-weight: 600; }
+.docs .params .name > code { background: none; padding: 0; font-size: 14px; font-weight: 600; }
+.params .name > span { font-weight: 400; font-size: 13px; color: var(--muted); }
+.docs .params p { margin: 4px 0 0; font-size: 14.5px; }
+
+/* tables: hairlines only */
+.docs table { border: 0; border-radius: 0; border-top: 1px solid var(--line); }
+.docs th { background: none; }
+.docs tr:last-child td { border-bottom: 1px solid var(--line); }
+.docs td:first-child { width: 1%; }
+
+.gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.gallery a {
+  display: flex; flex-direction: column; gap: 8px; padding: 8px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+}
+.gallery a:hover { border-color: #3a3e46; text-decoration: none; }
+.gallery img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--input); border-radius: 5px; }
+.docs .gallery code { background: none; padding: 0; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+table.escapes td:first-child, table.escapes td:nth-child(3) { width: 1%; }
+
+footer { margin: 60px 0 0; padding: 18px 0 30px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
+
+@media (max-width: 700px) {
+  h1 { font-size: 28px; }
+  .hero { padding-top: 36px; }
+  nav .wrap { gap: 10px; }
+  .features { grid-template-columns: 1fr; }
+  .example, .builder, .hello { grid-template-columns: 1fr; }
+  .hello img { max-width: 260px; }
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .builder .row.three { grid-template-columns: 1fr 1fr; }
+  td:first-child { white-space: normal; }
+  th, td { padding: 7px 8px; }
+}
+
+main ul:not(.features) { padding-left: 20px; margin: 0 0 12px; }
+main ul:not(.features) li { margin: 0 0 4px; }
+main ul.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 18px 0 0; }
+main ul.chips li { margin: 0; font-size: 13px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: #c3c5ca; }
+
+@media (max-width: 900px) {
+  .docs { display: block; }
+  /* the sidebar becomes a bar that scrolls sideways and sticks to the top */
+  .side {
+    flex-direction: row; gap: 2px; z-index: 5; max-height: none; overflow-x: auto; scrollbar-width: none;
+    margin: 0 -20px; padding: 8px 20px; background: var(--bg); border-bottom: 1px solid var(--line);
+  }
+  .side b { display: none; }
+  .side a { flex: none; white-space: nowrap; }
+  .docs h2 { scroll-margin-top: 64px; }
+  .endpoints > div > span:last-child:not(.method) { margin-left: 0; flex-basis: 100%; }
+  .docs pre.url { padding-right: 16px; }
+}
+
+/* gallery page (built by tools/build_gallery.js) */
+main ul.memes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+main ul.memes li { margin: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.memes img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--input); border-radius: 5px; }
+.memes .t { margin: 0; font-size: 14px; line-height: 1.45; }
+.memes .m { margin: 0; font-size: 12.5px; color: var(--muted); }
+@media (max-width: 700px) { main ul.memes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap wide">
+    <a class="logo" href="./"><span>memes<small>by thefilip</small></span><span class="thumb" aria-hidden="true">👍</span></a>
+    <a href="app.html">Editor</a>
+    <a href="docs.html">API</a>
+    <a class="gh" href="https://github.com/TheFilipcom4607/memes" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+  </div>
+</nav>
+
+<main class="wrap wide">
+  <section class="hero">
+    <h1>Meme gallery</h1>
+    <p>Every meme here is a link to the <a href="docs.html">meme API</a>: the template and the text are in the URL, and the image is drawn when you open it. Click one to get its link, or make your own in the <a href="app.html">editor</a>. No watermark, no account.</p>
+  </section>
+
+  <ul class="memes">
+    <li>
+      <a href="api/images/this-is-where-i-d-put-my-trophy-if-i-had-one/this_is_where_i_would_put_my_domain_for_this_project/if_i_had_one.jpg" target="_blank"><img src="api/images/this-is-where-i-d-put-my-trophy-if-i-had-one/this_is_where_i_would_put_my_domain_for_this_project/if_i_had_one.jpg" alt="This Is Where I'd Put My Trophy If I Had One meme: this is where i would put my domain for this project / if i had one"></a>
+      <p class="t">this is where i would put my domain for this project / if i had one</p>
+      <p class="m">This Is Where I'd Put My Trophy If I Had One · <a href="app.html#this-is-where-i-d-put-my-trophy-if-i-had-one">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/uno-draw-25-cards/buy_a_custom_domain/ME.jpg" target="_blank"><img src="api/images/uno-draw-25-cards/buy_a_custom_domain/ME.jpg" alt="UNO Draw 25 Cards meme: buy a custom domain / ME"></a>
+      <p class="t">buy a custom domain / ME</p>
+      <p class="m">UNO Draw 25 Cards · <a href="app.html#uno-draw-25-cards">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/trade-offer/a_funny_meme/SHOUT--OUT_ON_THE_HOME_PAGE/email_me~nfm%40thefilip.com.jpg" target="_blank"><img src="api/images/trade-offer/a_funny_meme/SHOUT--OUT_ON_THE_HOME_PAGE/email_me~nfm%40thefilip.com.jpg" alt="Trade Offer meme: a funny meme / SHOUT-OUT ON THE HOME PAGE / email me fm@thefilip.com"></a>
+      <p class="t">a funny meme / SHOUT-OUT ON THE HOME PAGE / email me fm@thefilip.com</p>
+      <p class="m">Trade Offer · <a href="app.html#trade-offer">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/woman-yelling-at-cat/your_app_is_slop/you_dont_have_to_use_it.jpg" target="_blank"><img src="api/images/woman-yelling-at-cat/your_app_is_slop/you_dont_have_to_use_it.jpg" alt="Woman Yelling At Cat meme: your app is slop / you dont have to use it"></a>
+      <p class="t">your app is slop / you dont have to use it</p>
+      <p class="m">Woman Yelling At Cat · <a href="app.html#woman-yelling-at-cat">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/cmm/the_solaris_IV_generation_looks_way_better_then_the_old_ones.jpg" target="_blank"><img src="api/images/cmm/the_solaris_IV_generation_looks_way_better_then_the_old_ones.jpg" alt="Change My Mind meme: the solaris IV generation looks way better then the old ones"></a>
+      <p class="t">the solaris IV generation looks way better then the old ones</p>
+      <p class="m">Change My Mind · <a href="app.html#cmm">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/squidward-window/PEOPLE_IN_THE_EU/everyone_else_when_ai.jpg" target="_blank"><img src="api/images/squidward-window/PEOPLE_IN_THE_EU/everyone_else_when_ai.jpg" alt="Squidward window meme: PEOPLE IN THE EU / everyone else when ai"></a>
+      <p class="t">PEOPLE IN THE EU / everyone else when ai</p>
+      <p class="m">Squidward window · <a href="app.html#squidward-window">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/spongebob/cars_are_better_then_public_transit.jpg" target="_blank"><img src="api/images/spongebob/cars_are_better_then_public_transit.jpg" alt="Mocking Spongebob meme: cars are better then public transit" loading="lazy"></a>
+      <p class="t">cars are better then public transit</p>
+      <p class="m">Mocking Spongebob · <a href="app.html#spongebob">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/sad-pablo-escobar/waiting_for_my_d4kc_to_arrive.jpg" target="_blank"><img src="api/images/sad-pablo-escobar/waiting_for_my_d4kc_to_arrive.jpg" alt="Sad Pablo Escobar meme: waiting for my d4kc to arrive" loading="lazy"></a>
+      <p class="t">waiting for my d4kc to arrive</p>
+      <p class="m">Sad Pablo Escobar · <a href="app.html#sad-pablo-escobar">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/pooh/flashlight/enthusiast_flashlight_with_a_million_options.jpg" target="_blank"><img src="api/images/pooh/flashlight/enthusiast_flashlight_with_a_million_options.jpg" alt="Tuxedo Winnie the Pooh meme: flashlight / enthusiast flashlight with a million options" loading="lazy"></a>
+      <p class="t">flashlight / enthusiast flashlight with a million options</p>
+      <p class="m">Tuxedo Winnie the Pooh · <a href="app.html#pooh">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/drake/writing_tests/shipping_on_friday.jpg" target="_blank"><img src="api/images/drake/writing_tests/shipping_on_friday.jpg" alt="Drake Hotline Bling meme: writing tests / shipping on friday" loading="lazy"></a>
+      <p class="t">writing tests / shipping on friday</p>
+      <p class="m">Drake Hotline Bling · <a href="app.html#drake">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/db/a_new_framework/me/the_project_i_started_yesterday.jpg" target="_blank"><img src="api/images/db/a_new_framework/me/the_project_i_started_yesterday.jpg" alt="Distracted Boyfriend meme: a new framework / me / the project i started yesterday" loading="lazy"></a>
+      <p class="t">a new framework / me / the project i started yesterday</p>
+      <p class="m">Distracted Boyfriend · <a href="app.html#db">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/pigeon/junior_dev/a_console.log/is_this_observability~q.jpg" target="_blank"><img src="api/images/pigeon/junior_dev/a_console.log/is_this_observability~q.jpg" alt="Is This a Pigeon? meme: junior dev / a console.log / is this observability?" loading="lazy"></a>
+      <p class="t">junior dev / a console.log / is this observability?</p>
+      <p class="m">Is This a Pigeon? · <a href="app.html#pigeon">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/fine/prod_is_down/this_is_fine.gif" target="_blank"><img src="api/images/fine/prod_is_down/this_is_fine.gif" alt="This is Fine (animated) meme: prod is down / this is fine" loading="lazy"></a>
+      <p class="t">prod is down / this is fine</p>
+      <p class="m">This is Fine (animated) · <a href="app.html#fine">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/cmm/the_bug_is_in_your_code%2C_not_the_compiler.jpg" target="_blank"><img src="api/images/cmm/the_bug_is_in_your_code%2C_not_the_compiler.jpg" alt="Change My Mind meme: the bug is in your code, not the compiler" loading="lazy"></a>
+      <p class="t">the bug is in your code, not the compiler</p>
+      <p class="m">Change My Mind · <a href="app.html#cmm">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/gru/push_straight_to_main/skip_the_tests/the_build_breaks/the_build_breaks.jpg" target="_blank"><img src="api/images/gru/push_straight_to_main/skip_the_tests/the_build_breaks/the_build_breaks.jpg" alt="Gru's Plan meme: push straight to main / skip the tests / the build breaks / the build breaks" loading="lazy"></a>
+      <p class="t">push straight to main / skip the tests / the build breaks / the build breaks</p>
+      <p class="m">Gru's Plan · <a href="app.html#gru">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/buzz/javascript_frameworks/javascript_frameworks_everywhere.jpg" target="_blank"><img src="api/images/buzz/javascript_frameworks/javascript_frameworks_everywhere.jpg" alt="X, X Everywhere meme: javascript frameworks / javascript frameworks everywhere" loading="lazy"></a>
+      <p class="t">javascript frameworks / javascript frameworks everywhere</p>
+      <p class="m">X, X Everywhere · <a href="app.html#buzz">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/both/tabs_or_spaces~q/why_not_both~q.jpg" target="_blank"><img src="api/images/both/tabs_or_spaces~q/why_not_both~q.jpg" alt="Why Not Both? meme: tabs or spaces? / why not both?" loading="lazy"></a>
+      <p class="t">tabs or spaces? / why not both?</p>
+      <p class="m">Why Not Both? · <a href="app.html#both">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/ds/fix_the_bug/rewrite_it_in_rust/senior_dev.jpg" target="_blank"><img src="api/images/ds/fix_the_bug/rewrite_it_in_rust/senior_dev.jpg" alt="Daily Struggle meme: fix the bug / rewrite it in rust / senior dev" loading="lazy"></a>
+      <p class="t">fix the bug / rewrite it in rust / senior dev</p>
+      <p class="m">Daily Struggle · <a href="app.html#ds">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/exit/finishing_the_project/starting_a_new_side_project/me.jpg" target="_blank"><img src="api/images/exit/finishing_the_project/starting_a_new_side_project/me.jpg" alt="Left Exit 12 Off Ramp meme: finishing the project / starting a new side project / me" loading="lazy"></a>
+      <p class="t">finishing the project / starting a new side project / me</p>
+      <p class="m">Left Exit 12 Off Ramp · <a href="app.html#exit">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/astronaut/wait%2C_AI_is_just_if--else~q/always_has_been/me/senior_dev.jpg" target="_blank"><img src="api/images/astronaut/wait%2C_AI_is_just_if--else~q/always_has_been/me/senior_dev.jpg" alt="Always Has Been meme: wait, AI is just if-else? / always has been / me / senior dev" loading="lazy"></a>
+      <p class="t">wait, AI is just if-else? / always has been / me / senior dev</p>
+      <p class="m">Always Has Been · <a href="app.html#astronaut">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/woman-cat/PM%3A_why_isn%E2%80%99t_it_done_yet/me%3A_you_changed_the_specs_an_hour_ago.jpg" target="_blank"><img src="api/images/woman-cat/PM%3A_why_isn%E2%80%99t_it_done_yet/me%3A_you_changed_the_specs_an_hour_ago.jpg" alt="Woman Yelling at a Cat meme: PM: why isn’t it done yet / me: you changed the specs an hour ago" loading="lazy"></a>
+      <p class="t">PM: why isn’t it done yet / me: you changed the specs an hour ago</p>
+      <p class="m">Woman Yelling at a Cat · <a href="app.html#woman-cat">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/stonks/delete_the_untested_code/stonks.jpg" target="_blank"><img src="api/images/stonks/delete_the_untested_code/stonks.jpg" alt="Stonks meme: delete the untested code / stonks" loading="lazy"></a>
+      <p class="t">delete the untested code / stonks</p>
+      <p class="m">Stonks · <a href="app.html#stonks">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/rollsafe/can%E2%80%99t_have_bugs/if_you_never_ship.jpg" target="_blank"><img src="api/images/rollsafe/can%E2%80%99t_have_bugs/if_you_never_ship.jpg" alt="Roll Safe meme: can’t have bugs / if you never ship" loading="lazy"></a>
+      <p class="t">can’t have bugs / if you never ship</p>
+      <p class="m">Roll Safe · <a href="app.html#rollsafe">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/success/it_compiled/on_the_first_try.jpg" target="_blank"><img src="api/images/success/it_compiled/on_the_first_try.jpg" alt="Success Kid meme: it compiled / on the first try" loading="lazy"></a>
+      <p class="t">it compiled / on the first try</p>
+      <p class="m">Success Kid · <a href="app.html#success">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/fry/not_sure_if_feature/or_bug.jpg" target="_blank"><img src="api/images/fry/not_sure_if_feature/or_bug.jpg" alt="Futurama Fry meme: not sure if feature / or bug" loading="lazy"></a>
+      <p class="t">not sure if feature / or bug</p>
+      <p class="m">Futurama Fry · <a href="app.html#fry">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/aag/worked_yesterday%2C_broken_today%2C_nobody_touched_it/aliens.jpg" target="_blank"><img src="api/images/aag/worked_yesterday%2C_broken_today%2C_nobody_touched_it/aliens.jpg" alt="Ancient Aliens Guy meme: worked yesterday, broken today, nobody touched it / aliens" loading="lazy"></a>
+      <p class="t">worked yesterday, broken today, nobody touched it / aliens</p>
+      <p class="m">Ancient Aliens Guy · <a href="app.html#aag">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/mordor/one_does_not_simply/exit_vim.jpg" target="_blank"><img src="api/images/mordor/one_does_not_simply/exit_vim.jpg" alt="One Does Not Simply Walk into Mordor meme: one does not simply / exit vim" loading="lazy"></a>
+      <p class="t">one does not simply / exit vim</p>
+      <p class="m">One Does Not Simply Walk into Mordor · <a href="app.html#mordor">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/panik-kalm-panik/prod_is_down/it%E2%80%99s_just_staging/you%E2%80%99re_on_prod.jpg" target="_blank"><img src="api/images/panik-kalm-panik/prod_is_down/it%E2%80%99s_just_staging/you%E2%80%99re_on_prod.jpg" alt="Panik Kalm Panik meme: prod is down / it’s just staging / you’re on prod" loading="lazy"></a>
+      <p class="t">prod is down / it’s just staging / you’re on prod</p>
+      <p class="m">Panik Kalm Panik · <a href="app.html#panik-kalm-panik">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/gb/print/console.log/debugger/deleting_the_code.jpg" target="_blank"><img src="api/images/gb/print/console.log/debugger/deleting_the_code.jpg" alt="Galaxy Brain meme: print / console.log / debugger / deleting the code" loading="lazy"></a>
+      <p class="t">print / console.log / debugger / deleting the code</p>
+      <p class="m">Galaxy Brain · <a href="app.html#gb">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/spiderman/frontend_blaming_backend/backend_blaming_frontend.jpg" target="_blank"><img src="api/images/spiderman/frontend_blaming_backend/backend_blaming_frontend.jpg" alt="Spider-Man Pointing at Spider-Man meme: frontend blaming backend / backend blaming frontend" loading="lazy"></a>
+      <p class="t">frontend blaming backend / backend blaming frontend</p>
+      <p class="m">Spider-Man Pointing at Spider-Man · <a href="app.html#spiderman">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/interesting/i_don%E2%80%99t_always_test_my_code/but_when_i_do%2C_i_do_it_in_production.jpg" target="_blank"><img src="api/images/interesting/i_don%E2%80%99t_always_test_my_code/but_when_i_do%2C_i_do_it_in_production.jpg" alt="The Most Interesting Man in the World meme: i don’t always test my code / but when i do, i do it in production" loading="lazy"></a>
+      <p class="t">i don’t always test my code / but when i do, i do it in production</p>
+      <p class="m">The Most Interesting Man in the World · <a href="app.html#interesting">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/kermit/you_could_write_a_test_for_that/but_that%E2%80%99s_none_of_my_business.jpg" target="_blank"><img src="api/images/kermit/you_could_write_a_test_for_that/but_that%E2%80%99s_none_of_my_business.jpg" alt="But That's None of My Business meme: you could write a test for that / but that’s none of my business" loading="lazy"></a>
+      <p class="t">you could write a test for that / but that’s none of my business</p>
+      <p class="m">But That's None of My Business · <a href="app.html#kermit">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/pooh/bug/undocumented_feature.jpg" target="_blank"><img src="api/images/pooh/bug/undocumented_feature.jpg" alt="Tuxedo Winnie the Pooh meme: bug / undocumented feature" loading="lazy"></a>
+      <p class="t">bug / undocumented feature</p>
+      <p class="m">Tuxedo Winnie the Pooh · <a href="app.html#pooh">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/handshake/frontend_devs/backend_devs/blaming_the_cache.jpg" target="_blank"><img src="api/images/handshake/frontend_devs/backend_devs/blaming_the_cache.jpg" alt="Epic Handshake meme: frontend devs / backend devs / blaming the cache" loading="lazy"></a>
+      <p class="t">frontend devs / backend devs / blaming the cache</p>
+      <p class="m">Epic Handshake · <a href="app.html#handshake">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/disastergirl/force_pushed_to_main/just_as_i_planned.jpg" target="_blank"><img src="api/images/disastergirl/force_pushed_to_main/just_as_i_planned.jpg" alt="Disaster Girl meme: force pushed to main / just as i planned" loading="lazy"></a>
+      <p class="t">force pushed to main / just as i planned</p>
+      <p class="m">Disaster Girl · <a href="app.html#disastergirl">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/afraid/i_never_learned_what_kubernetes_does/and_at_this_point_i%E2%80%99m_too_afraid_to_ask.jpg" target="_blank"><img src="api/images/afraid/i_never_learned_what_kubernetes_does/and_at_this_point_i%E2%80%99m_too_afraid_to_ask.jpg" alt="Afraid to Ask Andy meme: i never learned what kubernetes does / and at this point i’m too afraid to ask" loading="lazy"></a>
+      <p class="t">i never learned what kubernetes does / and at this point i’m too afraid to ask</p>
+      <p class="m">Afraid to Ask Andy · <a href="app.html#afraid">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/morpheus/what_if_i_told_you/the_bug_was_a_missing_semicolon.jpg" target="_blank"><img src="api/images/morpheus/what_if_i_told_you/the_bug_was_a_missing_semicolon.jpg" alt="Matrix Morpheus meme: what if i told you / the bug was a missing semicolon" loading="lazy"></a>
+      <p class="t">what if i told you / the bug was a missing semicolon</p>
+      <p class="m">Matrix Morpheus · <a href="app.html#morpheus">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/noidea/i_have_no_idea/what_this_regex_does.jpg" target="_blank"><img src="api/images/noidea/i_have_no_idea/what_this_regex_does.jpg" alt="I Have No Idea What I'm Doing meme: i have no idea / what this regex does" loading="lazy"></a>
+      <p class="t">i have no idea / what this regex does</p>
+      <p class="m">I Have No Idea What I'm Doing · <a href="app.html#noidea">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/cheems/it%E2%80%99s_a_one_line_change/nothing_will_break.jpg" target="_blank"><img src="api/images/cheems/it%E2%80%99s_a_one_line_change/nothing_will_break.jpg" alt="Cheems meme: it’s a one line change / nothing will break" loading="lazy"></a>
+      <p class="t">it’s a one line change / nothing will break</p>
+      <p class="m">Cheems · <a href="app.html#cheems">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/touch/am_i_writing_bad_code~q/no%2C_it%E2%80%99s_the_compiler_that%E2%80%99s_wrong.jpg" target="_blank"><img src="api/images/touch/am_i_writing_bad_code~q/no%2C_it%E2%80%99s_the_compiler_that%E2%80%99s_wrong.jpg" alt="Principal Skinner meme: am i writing bad code? / no, it’s the compiler that’s wrong" loading="lazy"></a>
+      <p class="t">am i writing bad code? / no, it’s the compiler that’s wrong</p>
+      <p class="m">Principal Skinner · <a href="app.html#touch">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/right/tech_lead/intern/we%E2%80%99ll_rewrite_it_later/we%E2%80%99ll_rewrite_it_later%2C_right~q/we%E2%80%99ll_rewrite_it_later%2C_right~q.jpg" target="_blank"><img src="api/images/right/tech_lead/intern/we%E2%80%99ll_rewrite_it_later/we%E2%80%99ll_rewrite_it_later%2C_right~q/we%E2%80%99ll_rewrite_it_later%2C_right~q.jpg" alt="Anakin and Padme Change the World For the Better meme: tech lead / intern / we’ll rewrite it later / we’ll rewrite it later, right? / we’ll rewrite it later, right?" loading="lazy"></a>
+      <p class="t">tech lead / intern / we’ll rewrite it later / we’ll rewrite it later, right? / we’ll rewrite it later, right?</p>
+      <p class="m">Anakin and Padme Change the World For the Better · <a href="app.html#right">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/reveal/mystery_bug/let%E2%80%99s_see_who_you_really_are/me%2C_last_week/i_knew_it.jpg" target="_blank"><img src="api/images/reveal/mystery_bug/let%E2%80%99s_see_who_you_really_are/me%2C_last_week/i_knew_it.jpg" alt="Scooby Doo Reveal meme: mystery bug / let’s see who you really are / me, last week / i knew it" loading="lazy"></a>
+      <p class="t">mystery bug / let’s see who you really are / me, last week / i knew it</p>
+      <p class="m">Scooby Doo Reveal · <a href="app.html#reveal">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/success/it_compiled_%F0%9F%8E%89/on_the_first_try.jpg" target="_blank"><img src="api/images/success/it_compiled_%F0%9F%8E%89/on_the_first_try.jpg" alt="Success Kid meme: it compiled 🎉 / on the first try" loading="lazy"></a>
+      <p class="t">it compiled 🎉 / on the first try</p>
+      <p class="m">Success Kid · <a href="app.html#success">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/stonks/emoji_support_shipped_%F0%9F%93%88/stonks.jpg" target="_blank"><img src="api/images/stonks/emoji_support_shipped_%F0%9F%93%88/stonks.jpg" alt="Stonks meme: emoji support shipped 📈 / stonks" loading="lazy"></a>
+      <p class="t">emoji support shipped 📈 / stonks</p>
+      <p class="m">Stonks · <a href="app.html#stonks">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/aag/the_api_renders_emoji_now/aliens_%F0%9F%91%BD.jpg" target="_blank"><img src="api/images/aag/the_api_renders_emoji_now/aliens_%F0%9F%91%BD.jpg" alt="Ancient Aliens Guy meme: the api renders emoji now / aliens 👽" loading="lazy"></a>
+      <p class="t">the api renders emoji now / aliens 👽</p>
+      <p class="m">Ancient Aliens Guy · <a href="app.html#aag">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/gb/print/console.log/debugger/%F0%9F%94%A5_deleting_the_code_%F0%9F%94%A5.jpg" target="_blank"><img src="api/images/gb/print/console.log/debugger/%F0%9F%94%A5_deleting_the_code_%F0%9F%94%A5.jpg" alt="Galaxy Brain meme: print / console.log / debugger / 🔥 deleting the code 🔥" loading="lazy"></a>
+      <p class="t">print / console.log / debugger / 🔥 deleting the code 🔥</p>
+      <p class="m">Galaxy Brain · <a href="app.html#gb">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/pooh/plain_text_memes/emoji_memes_%F0%9F%92%AA.jpg" target="_blank"><img src="api/images/pooh/plain_text_memes/emoji_memes_%F0%9F%92%AA.jpg" alt="Tuxedo Winnie the Pooh meme: plain text memes / emoji memes 💪" loading="lazy"></a>
+      <p class="t">plain text memes / emoji memes 💪</p>
+      <p class="m">Tuxedo Winnie the Pooh · <a href="app.html#pooh">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/fry/not_sure_if_emoji/or_tofu_boxes_%F0%9F%A4%94.jpg" target="_blank"><img src="api/images/fry/not_sure_if_emoji/or_tofu_boxes_%F0%9F%A4%94.jpg" alt="Futurama Fry meme: not sure if emoji / or tofu boxes 🤔" loading="lazy"></a>
+      <p class="t">not sure if emoji / or tofu boxes 🤔</p>
+      <p class="m">Futurama Fry · <a href="app.html#fry">make your own</a></p>
+    </li>
+    <li>
+      <a href="api/images/gb/riding_buses/looking_at_buses/remebering_side_numbers/collecting_them_using_TABOR.jpg" target="_blank"><img src="api/images/gb/riding_buses/looking_at_buses/remebering_side_numbers/collecting_them_using_TABOR.jpg" alt="Galaxy Brain meme: riding buses / looking at buses / remebering side numbers / collecting them using TABOR" loading="lazy"></a>
+      <p class="t">riding buses / looking at buses / remebering side numbers / collecting them using TABOR</p>
+      <p class="m">Galaxy Brain · <a href="app.html#gb">make your own</a> · <a href="https://thefilip.com/tabor" target="_blank">TABOR</a>, an iPhone Pokédex for Warsaw’s buses and trams</p>
+    </li>
+    <li>
+      <a href="api/images/mother-ignoring-kid-drowning-in-a-pool/ME/A_new_sideproject/tabor/all_my_other_stuff.jpg" target="_blank"><img src="api/images/mother-ignoring-kid-drowning-in-a-pool/ME/A_new_sideproject/tabor/all_my_other_stuff.jpg" alt="Mother Ignoring Kid Drowning In A Pool meme: ME / A new sideproject / tabor / all my other stuff" loading="lazy"></a>
+      <p class="t">ME / A new sideproject / tabor / all my other stuff</p>
+      <p class="m">Mother Ignoring Kid Drowning In A Pool · <a href="app.html#mother-ignoring-kid-drowning-in-a-pool">make your own</a> · <a href="https://thefilip.com/tabor" target="_blank">TABOR</a>, an iPhone Pokédex for Warsaw’s buses and trams</p>
+    </li>
+    <li>
+      <a href="api/images/drake/catching_pok%C3%A9mon/catching_all_2%2C700_warsaw_buses_and_trams.jpg" target="_blank"><img src="api/images/drake/catching_pok%C3%A9mon/catching_all_2%2C700_warsaw_buses_and_trams.jpg" alt="Drake Hotline Bling meme: catching pokémon / catching all 2,700 warsaw buses and trams" loading="lazy"></a>
+      <p class="t">catching pokémon / catching all 2,700 warsaw buses and trams</p>
+      <p class="m">Drake Hotline Bling · <a href="app.html#drake">make your own</a> · <a href="https://thefilip.com/tabor" target="_blank">TABOR</a>, an iPhone Pokédex for Warsaw’s buses and trams</p>
+    </li>
+    <li>
+      <a href="api/images/pigeon/me/a_solaris_urbino_IV/is_this_a_legendary~q.jpg" target="_blank"><img src="api/images/pigeon/me/a_solaris_urbino_IV/is_this_a_legendary~q.jpg" alt="Is This a Pigeon? meme: me / a solaris urbino IV / is this a legendary?" loading="lazy"></a>
+      <p class="t">me / a solaris urbino IV / is this a legendary?</p>
+      <p class="m">Is This a Pigeon? · <a href="app.html#pigeon">make your own</a> · <a href="https://thefilip.com/tabor" target="_blank">TABOR</a>, an iPhone Pokédex for Warsaw’s buses and trams</p>
+    </li>
+    <li>
+      <a href="api/images/drake/googling_ffmpeg_flags/dragging_the_file_into_ffmep.jpg" target="_blank"><img src="api/images/drake/googling_ffmpeg_flags/dragging_the_file_into_ffmep.jpg" alt="Drake Hotline Bling meme: googling ffmpeg flags / dragging the file into ffmep" loading="lazy"></a>
+      <p class="t">googling ffmpeg flags / dragging the file into ffmep</p>
+      <p class="m">Drake Hotline Bling · <a href="app.html#drake">make your own</a> · <a href="https://thefilip.com/projects/ffmep" target="_blank">ffmep</a>, a free ffmpeg app for Mac, no flags needed</p>
+    </li>
+    <li>
+      <a href="api/images/both/HEIC_to_JPG_or_background_removal~q/why_not_both~q.jpg" target="_blank"><img src="api/images/both/HEIC_to_JPG_or_background_removal~q/why_not_both~q.jpg" alt="Why Not Both? meme: HEIC to JPG or background removal? / why not both?" loading="lazy"></a>
+      <p class="t">HEIC to JPG or background removal? / why not both?</p>
+      <p class="m">Why Not Both? · <a href="app.html#both">make your own</a> · <a href="https://thefilip.com/projects/ffmep" target="_blank">ffmep</a>, a free ffmpeg app for Mac, no flags needed</p>
+    </li>
+    <li>
+      <a href="api/images/fry/not_sure_if_my_battery_is_dying/or_chrome_is_eating_40_watts.jpg" target="_blank"><img src="api/images/fry/not_sure_if_my_battery_is_dying/or_chrome_is_eating_40_watts.jpg" alt="Futurama Fry meme: not sure if my battery is dying / or chrome is eating 40 watts" loading="lazy"></a>
+      <p class="t">not sure if my battery is dying / or chrome is eating 40 watts</p>
+      <p class="m">Futurama Fry · <a href="app.html#fry">make your own</a> · <a href="https://thefilip.com/projects/wattson" target="_blank">Wattson</a>, see where every watt of your MacBook battery goes</p>
+    </li>
+    <li>
+      <a href="api/images/pooh/battery_percentage/where_every_single_watt_goes.jpg" target="_blank"><img src="api/images/pooh/battery_percentage/where_every_single_watt_goes.jpg" alt="Tuxedo Winnie the Pooh meme: battery percentage / where every single watt goes" loading="lazy"></a>
+      <p class="t">battery percentage / where every single watt goes</p>
+      <p class="m">Tuxedo Winnie the Pooh · <a href="app.html#pooh">make your own</a> · <a href="https://thefilip.com/projects/wattson" target="_blank">Wattson</a>, see where every watt of your MacBook battery goes</p>
+    </li>
+    <li>
+      <a href="api/images/same/A320/737/people_who_aren%E2%80%99t_avgeeks.jpg" target="_blank"><img src="api/images/same/A320/737/people_who_aren%E2%80%99t_avgeeks.jpg" alt="They're The Same Picture meme: A320 / 737 / people who aren’t avgeeks" loading="lazy"></a>
+      <p class="t">A320 / 737 / people who aren’t avgeeks</p>
+      <p class="m">They're The Same Picture · <a href="app.html#same">make your own</a> · <a href="https://planeguessr.com" target="_blank">PlaneGuessr</a>, name the plane from its side profile</p>
+    </li>
+    <li>
+      <a href="api/images/rollsafe/can%E2%80%99t_lose_at_planeguessr/if_every_answer_is_a_737.jpg" target="_blank"><img src="api/images/rollsafe/can%E2%80%99t_lose_at_planeguessr/if_every_answer_is_a_737.jpg" alt="Roll Safe meme: can’t lose at planeguessr / if every answer is a 737" loading="lazy"></a>
+      <p class="t">can’t lose at planeguessr / if every answer is a 737</p>
+      <p class="m">Roll Safe · <a href="app.html#rollsafe">make your own</a> · <a href="https://planeguessr.com" target="_blank">PlaneGuessr</a>, name the plane from its side profile</p>
+    </li>
+    <li>
+      <a href="api/images/exit/touching_grass/scrolling_through_every_plane_my_feeder_caught/me.jpg" target="_blank"><img src="api/images/exit/touching_grass/scrolling_through_every_plane_my_feeder_caught/me.jpg" alt="Left Exit 12 Off Ramp meme: touching grass / scrolling through every plane my feeder caught / me" loading="lazy"></a>
+      <p class="t">touching grass / scrolling through every plane my feeder caught / me</p>
+      <p class="m">Left Exit 12 Off Ramp · <a href="app.html#exit">make your own</a> · <a href="https://thefilip.com/projects/funplaneviewer" target="_blank">FunPlaneViewer</a>, every plane your ADS-B feeder caught, in one history</p>
+    </li>
+    <li>
+      <a href="api/images/woman-cat/my_family%3A_it%E2%80%99s_2_am%2C_go_to_sleep/me%3A_an_A380_just_flew_over.jpg" target="_blank"><img src="api/images/woman-cat/my_family%3A_it%E2%80%99s_2_am%2C_go_to_sleep/me%3A_an_A380_just_flew_over.jpg" alt="Woman Yelling at a Cat meme: my family: it’s 2 am, go to sleep / me: an A380 just flew over" loading="lazy"></a>
+      <p class="t">my family: it’s 2 am, go to sleep / me: an A380 just flew over</p>
+      <p class="m">Woman Yelling at a Cat · <a href="app.html#woman-cat">make your own</a> · <a href="https://thefilip.com/projects/funplaneviewer" target="_blank">FunPlaneViewer</a>, every plane your ADS-B feeder caught, in one history</p>
+    </li>
+    <li>
+      <a href="api/images/gru/port_block_blast_to_the_3DS/it_actually_runs/nobody_owns_a_3DS_anymore/nobody_owns_a_3DS_anymore.jpg" target="_blank"><img src="api/images/gru/port_block_blast_to_the_3DS/it_actually_runs/nobody_owns_a_3DS_anymore/nobody_owns_a_3DS_anymore.jpg" alt="Gru's Plan meme: port block blast to the 3DS / it actually runs / nobody owns a 3DS anymore / nobody owns a 3DS anymore" loading="lazy"></a>
+      <p class="t">port block blast to the 3DS / it actually runs / nobody owns a 3DS anymore / nobody owns a 3DS anymore</p>
+      <p class="m">Gru's Plan · <a href="app.html#gru">make your own</a> · <a href="https://thefilip.com/projects/blockblast3ds" target="_blank">Block Blast 3DS</a>, Block Blast as a free 3DS homebrew game</p>
+    </li>
+    <li>
+      <a href="api/images/cmm/a_3DS_is_a_perfectly_good_phone_for_block_blast.jpg" target="_blank"><img src="api/images/cmm/a_3DS_is_a_perfectly_good_phone_for_block_blast.jpg" alt="Change My Mind meme: a 3DS is a perfectly good phone for block blast" loading="lazy"></a>
+      <p class="t">a 3DS is a perfectly good phone for block blast</p>
+      <p class="m">Change My Mind · <a href="app.html#cmm">make your own</a> · <a href="https://thefilip.com/projects/blockblast3ds" target="_blank">Block Blast 3DS</a>, Block Blast as a free 3DS homebrew game</p>
+    </li>
+    <li>
+      <a href="api/images/drake/hiring_a_social_media_manager/shitposting_as_a_service.jpg" target="_blank"><img src="api/images/drake/hiring_a_social_media_manager/shitposting_as_a_service.jpg" alt="Drake Hotline Bling meme: hiring a social media manager / shitposting as a service" loading="lazy"></a>
+      <p class="t">hiring a social media manager / shitposting as a service</p>
+      <p class="m">Drake Hotline Bling · <a href="app.html#drake">make your own</a> · <a href="https://getspaas.com" target="_blank">SPaaS</a>, Shitposting as a Service</p>
+    </li>
+    <li>
+      <a href="api/images/stonks/the_brand_account_posts_unhinged_memes/stonks.jpg" target="_blank"><img src="api/images/stonks/the_brand_account_posts_unhinged_memes/stonks.jpg" alt="Stonks meme: the brand account posts unhinged memes / stonks" loading="lazy"></a>
+      <p class="t">the brand account posts unhinged memes / stonks</p>
+      <p class="m">Stonks · <a href="app.html#stonks">make your own</a> · <a href="https://getspaas.com" target="_blank">SPaaS</a>, Shitposting as a Service</p>
+    </li>
+  </ul>
+
+  <footer>
+    <a href="./">Home</a> · <a href="app.html">Editor</a> · <a href="docs.html">API docs</a> ·
+    Templates from <a href="https://github.com/jacebrowning/memegen">memegen</a> and <a href="https://imgflip.com/memetemplates">imgflip</a>.
+  </footer>
+</main>
+
+</body>
+</html>
