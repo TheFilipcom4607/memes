@@ -227,8 +227,11 @@
         case '\\': out += '~b'; break;
         case '<': out += '~l'; break;
         case '>': out += '~g'; break;
-        case '"': out += "''"; break;
         case '~': out += '~t'; break;
+        // ' is valid in a URL, but crawlers, chat apps and Markdown linkifiers often end a
+        // link there; so " is %22 rather than memegen's '' (both still decode, see below)
+        case "'": out += '%27'; break;
+        case '"': out += '%22'; break;
         default: out += encodeURIComponent(ch);
       }
     }

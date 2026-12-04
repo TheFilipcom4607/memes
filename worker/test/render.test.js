@@ -8,6 +8,7 @@ import { initWasm } from '@resvg/resvg-wasm';
 import { init as initJpeg } from '@jsquash/jpeg/encode.js';
 import { handleApi } from '../src/api.js';
 import { fontStack } from '../src/fonts.js';
+import core from '../../core.js';
 
 const wasm = (p) => readFileSync(fileURLToPath(import.meta.resolve(p)));
 await initWasm(wasm('@resvg/resvg-wasm/index_bg.wasm'));
@@ -54,6 +55,18 @@ await call('/api/fonts');
 await call('/api/templates?filter=drake');
 await call('/api/templates/drake');
 await call('/api/templates/nope', { expect: 404 });
+
+// apostrophes are %27 in the links we hand out (crawlers cut links at a bare ')
+{
+  const ex = await (await handleApi(new Request(BASE + '/api/templates/interesting'))).json();
+  const post = await (await handleApi(new Request(BASE + '/api/images', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ template_id: 'interesting', text: ["I don't", "it's \"fine\""] }) }))).json();
+  const back = core.decodeText(decodeURIComponent(core.encodeText("y'all can't")));
+  const legacy = core.decodeText("say_''hi''"); // memegen's '' for " still works in old links
+  const ok = !ex.example.url.includes("'") && ex.example.url.includes('%27') && !post.url.includes("'") && back === "y'all can't" && legacy === 'say "hi"';
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} apostrophes encoded as %27 (${post.url.split('/').slice(-2).join('/')})`);
+}
+await call("/api/images/interesting/I_don't/old_links_still_work.jpg");
 
 // first render includes font + image downloads, second shows render cost
 await call('/api/images/drake/writing_code/asking_claude_to_write_code_but_it_is_a_really_long_line_that_should_wrap.png', { save: 'drake.png' });
