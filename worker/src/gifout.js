@@ -274,7 +274,8 @@ class Out {
     if (n) { this.buf[this.blk] = n; this.byte(0); } else this.buf[this.blk] = 0; // (empty block = terminator)
     this.blk = -1;
   }
-  result() { return this.buf.slice(0, this.len); }
+  // the bytes written (a view: the buffer isn't written to again)
+  result() { return this.buf.subarray(0, this.len); }
 }
 
 /* ----------------------------------------------------------------- bases */
@@ -488,33 +489,38 @@ export function renderAnimated(base, overlay, layers) {
   const out = new Out(size + (size >> 3));
   header(out, base, reserved, base.frames.length > 1);
 
-  // the text's pixels, band by band: position, and for opaque ones their
-  // index, for the rest colour and alpha (blended with each frame's picture)
+  // the text's pixels, band by band: column and row in the band, opaque ones
+  // first (with their index), then the rest (colour and 1 - alpha, blended
+  // with each frame's picture)
   const nb = Math.ceil(H / BAND);
-  const bx0 = new Int32Array(nb).fill(W), bx1 = new Int32Array(nb), bstart = new Int32Array(nb + 1);
+  const bx0 = new Int32Array(nb).fill(W), bx1 = new Int32Array(nb); // columns with text
+  const br0 = new Int32Array(nb).fill(BAND), br1 = new Int32Array(nb); // rows in the band with text
+  const bstart = new Int32Array(nb + 1), bsemi = new Int32Array(nb);
   let count = 0;
   for (let c = 0; c < slot.length; c++) if (slot[c] >= 0) count += 256;
-  const tpos = new Int32Array(count), topq = new Int16Array(count), tcol = new Float32Array(count * 4);
+  const tx = new Int32Array(count), tr = new Uint8Array(count), topq = new Uint8Array(count), tcol = new Float32Array(count * 4);
   let n = 0;
   for (let b = 0; b < nb; b++) {
     bstart[b] = n;
-    for (let y = b * BAND; y < Math.min(H, b * BAND + BAND); y++) {
-      const cyo = (y & 15) * 16;
-      for (let c = 0; c < cols; c++) {
-        const s = slot[b * cols + c];
-        if (s < 0) continue;
-        if (c * 16 < bx0[b]) bx0[b] = c * 16;
-        if (c * 16 + 16 > bx1[b]) bx1[b] = Math.min(W, c * 16 + 16);
-        for (let x = c * 16, q = s + cyo; x < Math.min(W, c * 16 + 16); x++, q++) {
-          const a = pool[q + 768];
-          if (a === 0) continue;
-          tpos[n] = y * W + x;
-          if (a === 255) topq[n] = cm.index(pool[q], pool[q + 256], pool[q + 512]);
-          else {
-            topq[n] = -1;
-            tcol[n * 4] = pool[q] + 0.5; tcol[n * 4 + 1] = pool[q + 256] + 0.5; tcol[n * 4 + 2] = pool[q + 512] + 0.5; tcol[n * 4 + 3] = 1 - a / 255;
+    for (let opaque = 1; opaque >= 0; opaque--) {
+      if (!opaque) bsemi[b] = n;
+      for (let y = b * BAND; y < Math.min(H, b * BAND + BAND); y++) {
+        const cyo = (y & 15) * 16, row = y - b * BAND;
+        for (let c = 0; c < cols; c++) {
+          const s = slot[b * cols + c];
+          if (s < 0) continue;
+          for (let x = c * 16, q = s + cyo; x < Math.min(W, c * 16 + 16); x++, q++) {
+            const a = pool[q + 768];
+            if (a === 0 || (a === 255) !== !!opaque) continue;
+            tx[n] = x; tr[n] = row;
+            if (x < bx0[b]) bx0[b] = x;
+            if (x >= bx1[b]) bx1[b] = x + 1;
+            if (row < br0[b]) br0[b] = row;
+            if (row >= br1[b]) br1[b] = row + 1;
+            if (opaque) topq[n] = cm.index(pool[q], pool[q + 256], pool[q + 512]);
+            else { tcol[n * 4] = pool[q] + 0.5; tcol[n * 4 + 1] = pool[q + 256] + 0.5; tcol[n * 4 + 2] = pool[q + 512] + 0.5; tcol[n * 4 + 3] = 1 - a / 255; }
+            n++;
           }
-          n++;
         }
       }
     }
@@ -535,15 +541,22 @@ export function renderAnimated(base, overlay, layers) {
         continue;
       }
       // re-encode the band with the text
-      const src = (y - f.y) * w, rows = ye - y;
+      const src = (y - f.y) * w, rows = ye - y, r0 = y - b * BAND; // band rows [r0, r0 + rows) are in the frame
       buf.set(idx.subarray(src, src + rows * w));
-      for (let t = bstart[b], te = bstart[b + 1]; t < te; t++) {
-        const i = tpos[t], py = (i / W) | 0, px = i - py * W;
-        if (py < y || py >= ye || px < fx0 || px >= fx1) continue;
-        const o = (py - y) * w + px - fx0;
-        const op = topq[t];
-        if (op >= 0) { buf[o] = fi === 0 ? op : TRANS; continue; } // opaque text: unchanged after the first frame
-        const v = buf[o];
+      // all the band's text inside the frame: no checks per pixel
+      const inside = fx0 <= bx0[b] && fx1 >= bx1[b] && r0 <= br0[b] && r0 + rows >= br1[b];
+      const at0 = -r0 * w - fx0; // buf offset = row * w + x + at0
+      // opaque text: its colour in the first frame, then unchanged (transparent)
+      for (let t = bstart[b], te = bsemi[b], v = fi === 0 ? -1 : TRANS; t < te; t++) {
+        const x = tx[t], r = tr[t];
+        if (!inside && (x < fx0 || x >= fx1 || r < r0 || r >= r0 + rows)) continue;
+        buf[r * w + x + at0] = v < 0 ? topq[t] : v;
+      }
+      // the rest blends with the picture, where the picture changed
+      for (let t = bsemi[b], te = bstart[b + 1]; t < te; t++) {
+        const x = tx[t], r = tr[t];
+        if (!inside && (x < fx0 || x >= fx1 || r < r0 || r >= r0 + rows)) continue;
+        const o = r * w + x + at0, v = buf[o];
         if (v === TRANS) continue; // picture unchanged: so is the blend
         const bg = v * 3, k = tcol[t * 4 + 3];
         buf[o] = cm.index(tcol[t * 4] + pal[bg] * k, tcol[t * 4 + 1] + pal[bg + 1] * k, tcol[t * 4 + 2] + pal[bg + 2] * k);

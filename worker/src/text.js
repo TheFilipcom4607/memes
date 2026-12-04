@@ -166,56 +166,65 @@ function coverage(a, W, H, span) {
   }
 }
 
-// min squared distance from pixel centres to the contour edges, within reach
-function edgeDistance(dist, fill, W, H, pts, contours, dx, dy, reach, span) {
-  const r2 = reach * reach;
-  const maxLen = Math.max(4, reach * 2);
+// min squared distance from pixel centres to the contour edges, kept where
+// it's below reach^2: dist starts at reach^2 (0 inside a glyph), and pixels
+// already closer than inner2 (fully covered by the outline) aren't measured again
+function edgeDistance(dist, W, H, pts, contours, dx, dy, reach, inner2, span) {
   for (const [s, e] of contours) {
     for (let i = s; i < e; i++) {
       const j = i + 1 < e ? i + 1 : s;
-      let ax = pts[2 * i] - dx, ay = pts[2 * i + 1] - dy;
-      const bx = pts[2 * j] - dx, by = pts[2 * j + 1] - dy;
-      const len = Math.hypot(bx - ax, by - ay);
-      const pieces = Math.max(1, Math.ceil(len / maxLen));
-      for (let p = 1; p <= pieces; p++) {
-        const qx = ax + ((bx - ax) * 1) / (pieces - p + 1), qy = ay + ((by - ay) * 1) / (pieces - p + 1);
-        segDist(dist, fill, W, H, ax, ay, qx, qy, reach, r2, span);
-        ax = qx; ay = qy;
-      }
+      segDist(dist, W, H, pts[2 * i] - dx, pts[2 * i + 1] - dy, pts[2 * j] - dx, pts[2 * j + 1] - dy, reach, inner2, span);
     }
   }
 }
 
-function segDist(dist, fill, W, H, ax, ay, bx, by, reach, r2, span) {
+function segDist(dist, W, H, ax, ay, bx, by, R, inner2, span) {
   const vx = bx - ax, vy = by - ay;
-  const ll = vx * vx + vy * vy;
+  const ll = vx * vx + vy * vy, L = Math.sqrt(ll), RL = R * L, R2 = R * R;
   const inv = ll > 1e-12 ? 1 / ll : 0;
-  const ivy = vy !== 0 ? 1 / vy : 0;
-  const y0 = Math.max(0, Math.floor(Math.min(ay, by) - reach)), y1 = Math.min(H - 1, Math.ceil(Math.max(ay, by) + reach));
+  const y0 = Math.max(0, Math.floor(Math.min(ay, by) - R)), y1 = Math.min(H - 1, Math.ceil(Math.max(ay, by) + R));
   for (let y = y0; y <= y1; y++) {
     const py = y + 0.5 - ay;
-    // the part of the segment within reach of this row, widened by reach
-    let t0 = 0, t1 = 1;
+    // where this row crosses the points within R of the segment (a capsule,
+    // so one interval): the discs around both ends and the band between them,
+    // in x relative to the segment's start
+    let lo = Infinity, hi = -Infinity;
+    let q = R2 - py * py;
+    if (q > 0) { q = Math.sqrt(q); lo = -q; hi = q; }
+    q = R2 - (py - vy) * (py - vy);
+    if (q > 0) { q = Math.sqrt(q); if (vx - q < lo) lo = vx - q; if (vx + q > hi) hi = vx + q; }
     if (vy !== 0) {
-      let ta = (py - reach) * ivy, tb = (py + reach) * ivy;
-      if (ta > tb) { const t = ta; ta = tb; tb = t; }
-      t0 = ta > 0 ? ta : 0; t1 = tb < 1 ? tb : 1;
-      if (t0 > t1) continue;
-    } else if (py > reach || py < -reach) continue;
-    const xa = ax + vx * t0, xb = ax + vx * t1;
-    const x0 = Math.max(0, Math.floor((xa < xb ? xa : xb) - reach - 0.5)), x1 = Math.min(W - 1, Math.ceil((xa < xb ? xb : xa) + reach - 0.5));
+      // closer than R to the line: |vx * py - vy * px| < R * L
+      let a = (vx * py - RL) / vy, b = (vx * py + RL) / vy;
+      if (a > b) { const t = a; a = b; b = t; }
+      // and beside the segment: 0 <= px * vx + py * vy <= ll
+      if (vx !== 0) {
+        let c = -py * vy / vx, d = (ll - py * vy) / vx;
+        if (c > d) { const t = c; c = d; d = t; }
+        if (c > a) a = c;
+        if (d < b) b = d;
+      } else if (py * vy < 0 || py * vy > ll) b = -Infinity;
+      if (a <= b) { if (a < lo) lo = a; if (b > hi) hi = b; }
+    } else if (py * py < R2) {
+      if ((vx < 0 ? vx : 0) < lo) lo = vx < 0 ? vx : 0;
+      if ((vx < 0 ? 0 : vx) > hi) hi = vx < 0 ? 0 : vx;
+    }
+    if (hi < lo) continue;
+    // pixel centres: px = x + 0.5 - ax (a pixel of slack for rounding)
+    const x0 = Math.max(0, Math.ceil(lo + ax - 1.5)), x1 = Math.min(W - 1, Math.floor(hi + ax + 0.5));
     if (x1 < x0) continue;
     const row = y * W;
     if (x0 < span.lo[y]) span.lo[y] = x0;
     if (x1 + 1 > span.hi[y]) span.hi[y] = x1 + 1;
     for (let x = x0; x <= x1; x++) {
-      if (fill[row + x] >= 1) continue; // inside a glyph: covered anyway
+      const cur = dist[row + x];
+      if (cur <= inner2) continue; // covered anyway (or inside a glyph)
       const px = x + 0.5 - ax;
       let t = (px * vx + py * vy) * inv;
       t = t < 0 ? 0 : t > 1 ? 1 : t;
       const ex = px - t * vx, ey = py - t * vy;
       const d2 = ex * ex + ey * ey;
-      if (d2 < r2 && d2 < dist[row + x]) dist[row + x] = d2;
+      if (d2 < cur) dist[row + x] = d2;
     }
   }
 }
@@ -294,23 +303,29 @@ export async function drawLayer(overlay, L, sx, sy, fetchFn) {
   }
   if (fill) coverage(fill, W, h, span);
   if (boxCov) coverage(boxCov, W, h, span);
+  // the outline: pixel centres closer than rr to an edge are covered (fully
+  // closer than rr - 1, then fading out)
+  const rr = r + 0.5, inner2 = rr > 1 ? (rr - 1) * (rr - 1) : 0;
   let dist = null;
   if (r > 0) {
-    dist = new Float32Array(W * h).fill(Infinity);
-    edgeDistance(dist, fill, W, h, glyphs.pts, glyphs.contours, x0, y0, r + 0.5, span);
+    dist = new Float32Array(W * h).fill(rr * rr);
+    for (let y = 0; y < h; y++) {
+      for (let i = y * W + span.lo[y], e = y * W + Math.min(W, span.hi[y] + 1); i < e; i++) if (fill[i] >= 1) dist[i] = 0;
+    }
+    edgeDistance(dist, W, h, glyphs.pts, glyphs.contours, x0, y0, rr, inner2, span);
   }
 
   const [f0, f1, f2] = rgbOf(L.color), [s0, s1, s2] = rgbOf(L.stroke), [b0, b1, b2] = rgbOf(L.fill);
   // room for every cell this layer could touch, so the pool can't move while drawing
   reserve(overlay, (Math.ceil(w / 16) + 1) * (Math.ceil(h / 16) + 1));
-  composite(overlay, W, w, h, x0, y0, span, fill, dist, boxCov, r + 0.5,
+  composite(overlay, W, w, h, x0, y0, span, fill, dist, boxCov, rr, inner2,
     f0, f1, f2, s0, s1, s2, b0, b1, b2);
   return { x0, y0, x1, y1 };
 }
 
 // coverage buffers -> the layer's colours, over what the overlay's cells hold
-function composite(ov, W, w, h, x0, y0, span, fill, dist, boxCov, rr, f0, f1, f2, s0, s1, s2, b0, b1, b2) {
-  const inner2 = rr > 1 ? (rr - 1) * (rr - 1) : 0; // closer than this: fully covered
+function composite(ov, W, w, h, x0, y0, span, fill, dist, boxCov, rr, inner2, f0, f1, f2, s0, s1, s2, b0, b1, b2) {
+  const r2 = Math.fround(rr * rr); // what dist holds where no edge is in reach
   const hasFill = !!fill, hasDist = !!dist, hasBox = !!boxCov;
   const fl = fill || EMPTY, dl = dist || EMPTY, bl = boxCov || EMPTY;
   const lo = span.lo, hi = span.hi;
@@ -338,7 +353,7 @@ function composite(ov, W, w, h, x0, y0, span, fill, dist, boxCov, rr, f0, f1, f2
         if (hasDist) {
           const d2 = dl[i];
           if (d2 <= inner2) oa = 1;
-          else if (d2 !== Infinity) {
+          else if (d2 < r2) {
             const v = rr - Math.sqrt(d2);
             if (v > oa) oa = v > 1 ? 1 : v;
           }

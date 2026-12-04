@@ -835,9 +835,9 @@ function fdctQuant(d, div, co, o) {
 
 const scratch = {
   ws: new Float64Array(64), px: new Float64Array(64), blocks: new Int16Array(10 * 64),
-  // one overlay cell as premultiplied level-shifted Y', Cb', Cr' and alpha 0..1
-  // (planar, like the overlay), its quadrant flags, and which cell it is
-  cell: new Float32Array(1024), quad: new Uint8Array(4), cellOf: -1,
+  // parts of one overlay cell as premultiplied level-shifted Y', Cb', Cr' and
+  // alpha 0..1 (planar, like the overlay), and flags of its quadrants (drawMCU)
+  cell: new Float32Array(1024), quad: new Uint8Array(4),
 };
 
 /**
@@ -845,7 +845,6 @@ const scratch = {
  * overlay: from text.js renderOverlay (16x16 cells of premultiplied RGBA), or null
  */
 export function patch(base, overlay) {
-  scratch.cellOf = -1; // the cell converted last (drawMCU) belongs to another overlay
   const { mcusX, mcusY, mcuW, mcuH } = base;
   const nc = base.comps.length, nMCU = mcusX * mcusY;
   // 1 = drawn on, 2 = only its DC predictors changed
@@ -921,46 +920,60 @@ const Y_R = 0.299, Y_G = 0.587, Y_B = 0.114;
 const CB_R = -0.168735892, CB_G = -0.331264108, CB_B = 0.5;
 const CR_R = 0.5, CR_G = -0.418687589, CR_B = -0.081312411;
 
-/**
- * Overlay cell (premultiplied RGBA bytes at pool[at]) -> scratch.cell, and
- * per 8x8 quadrant in scratch.quad: 0 = nothing drawn, 1 = partly, 2 = opaque,
- * 3 = opaque in one colour.
- */
-function yccCell(pool, at) {
-  const c = scratch.cell, quad = scratch.quad;
-  for (let i = 0; i < 256; i++) {
-    const r = pool[at + i], g = pool[at + 256 + i], b = pool[at + 512 + i], a = pool[at + 768 + i] * (1 / 255);
-    c[i] = Y_R * r + Y_G * g + Y_B * b - 128 * a;
-    c[i + 256] = CB_R * r + CB_G * g + CB_B * b;
-    c[i + 512] = CR_R * r + CR_G * g + CR_B * b;
-    c[i + 768] = a;
-  }
-  for (let qd = 0; qd < 4; qd++) {
-    const q0 = (qd >> 1) * 128 + (qd & 1) * 8;
-    let any = false, opaque = true, uni = true;
-    const r0 = pool[at + q0], g0 = pool[at + q0 + 256], b0 = pool[at + q0 + 512];
-    for (let y = 0; y < 8; y++) {
-      for (let x = 0, i = at + q0 + y * 16; x < 8; x++, i++) {
-        const a = pool[i + 768];
-        if (a > 0) any = true;
-        if (a < 255) { opaque = false; uni = false; } else if (uni && (pool[i] !== r0 || pool[i + 256] !== g0 || pool[i + 512] !== b0)) uni = false;
-      }
+// An overlay cell's 8x8 quadrant qd (0..3, row-major) of premultiplied RGBA
+// bytes at pool[at]: 0 = nothing drawn, 1 = partly, 2 = opaque, 3 = opaque in
+// one colour
+function quadFlag(pool, at, qd) {
+  const q0 = at + (qd >> 1) * 128 + (qd & 1) * 8;
+  let any = false, opaque = true, uni = true;
+  const r0 = pool[q0], g0 = pool[q0 + 256], b0 = pool[q0 + 512];
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0, i = q0 + y * 16; x < 8; x++, i++) {
+      const a = pool[i + 768];
+      if (a > 0) any = true;
+      if (a < 255) { opaque = false; uni = false; } else if (uni && (pool[i] !== r0 || pool[i + 256] !== g0 || pool[i + 512] !== b0)) uni = false;
     }
-    quad[qd] = !any ? 0 : !opaque ? 1 : uni ? 3 : 2;
   }
+  return !any ? 0 : !opaque ? 1 : uni ? 3 : 2;
+}
+
+// the quadrant's pixels -> scratch.cell (same layout): premultiplied
+// level-shifted Y', Cb', Cr' and alpha 0..1
+function quadYcc(pool, at, qd) {
+  const c = scratch.cell;
+  const q0 = (qd >> 1) * 128 + (qd & 1) * 8;
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0, i = q0 + y * 16; x < 8; x++, i++) {
+      const r = pool[at + i], g = pool[at + 256 + i], b = pool[at + 512 + i], a = pool[at + 768 + i] * (1 / 255);
+      c[i] = Y_R * r + Y_G * g + Y_B * b - 128 * a;
+      c[i + 256] = CB_R * r + CB_G * g + CB_B * b;
+      c[i + 512] = CR_R * r + CR_G * g + CR_B * b;
+      c[i + 768] = a;
+    }
+  }
+}
+
+// component ci of one opaque pixel (pool[i]) as quadYcc stores it
+function yccOf(pool, i, ci) {
+  const r = pool[i], g = pool[i + 256], b = pool[i + 512];
+  return Math.fround(ci === 0 ? Y_R * r + Y_G * g + Y_B * b - 128 * (pool[i + 768] * (1 / 255)) : ci === 1 ? CB_R * r + CB_G * g + CB_B * b : CR_R * r + CR_G * g + CR_B * b);
 }
 
 // draw the overlay onto the decoded blocks of MCU m
 function drawMCU(base, m, blocks, overlay) {
   const { mcusX, hmax, vmax, mcuW, mcuH } = base;
   const px0 = (m % mcusX) * mcuW, py0 = ((m / mcusX) | 0) * mcuH;
-  const ci = (py0 >> 4) * overlay.cols + (px0 >> 4);
-  const at = overlay.slot[ci];
+  const at = overlay.slot[(py0 >> 4) * overlay.cols + (px0 >> 4)];
   if (at < 0) return;
-  // 4:4:4 and 4:2:2 MCUs share a cell: convert it once
-  if (scratch.cellOf !== ci) { yccCell(overlay.pool, at); scratch.cellOf = ci; }
+  const pool = overlay.pool;
   const { ws, px, cell, quad } = scratch;
   const cx0 = px0 & 15, cy0 = py0 & 15;
+  // the cell's quadrants in this MCU (each quadrant is in exactly one): flags
+  // now, pixels converted (conv) when a block needs them
+  for (let qy = cy0 >> 3; qy <= (cy0 + mcuH - 1) >> 3; qy++) {
+    for (let qx = cx0 >> 3; qx <= (cx0 + mcuW - 1) >> 3; qx++) quad[qy * 2 + qx] = quadFlag(pool, at, qy * 2 + qx);
+  }
+  let conv = 0;
   const A = 768; // alpha plane
   let o = 0;
   for (let ci = 0; ci < base.comps.length; ci++) {
@@ -986,13 +999,24 @@ function drawMCU(base, m, blocks, overlay) {
         if (!any) continue;
         if (uni) {
           // one colour all over (and the same in every quadrant): only a DC coefficient
-          const q = P + by0 * 16 + bx0;
+          const q = at + by0 * 16 + bx0;
           let same = true;
-          for (let qy = qy0; qy <= qy1 && same; qy++) for (let qx = qx0; qx <= qx1; qx++) if (cell[P + qy * 128 + qx * 8] !== cell[q]) same = false;
+          for (let qy = qy0; qy <= qy1 && same; qy++) {
+            for (let qx = qx0; qx <= qx1; qx++) {
+              const i = at + qy * 128 + qx * 8;
+              if (pool[i] !== pool[q] || pool[i + 256] !== pool[q + 256] || pool[i + 512] !== pool[q + 512]) same = false;
+            }
+          }
           if (same) {
             blocks.fill(0, o, o + 64);
-            blocks[o] = ((cell[q] * 64 * div[0] + 16384.5) | 0) - 16384;
+            blocks[o] = ((yccOf(pool, q, ci) * 64 * div[0] + 16384.5) | 0) - 16384;
             continue;
+          }
+        }
+        for (let qy = qy0; qy <= qy1; qy++) {
+          for (let qx = qx0; qx <= qx1; qx++) {
+            const bit = 1 << (qy * 2 + qx);
+            if (!(conv & bit)) { quadYcc(pool, at, qy * 2 + qx); conv |= bit; }
           }
         }
         if (opaque) px.fill(0);
