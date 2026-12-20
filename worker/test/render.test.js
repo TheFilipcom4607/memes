@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { handleApi } from '../src/api.js';
 import { addFont, fontStack } from '../src/fonts.js';
-import * as jpeg from '../src/jpeg.js';
+import * as jpeg from '../src/thefjpeg.js';
 import { newOverlay, releaseOverlay, renderOverlay } from '../src/text.js';
 import core from '../../core.js';
 
@@ -46,6 +46,28 @@ const pixels = (bytes) => jpeg.frameToRGBA(jpeg.decodeCoefficients(bytes));
   const px = pixels(draw((p, s) => { p[s + 768] = 255; })); // one opaque black pixel
   const at = (x, y) => px[(y * 64 + x) * 4];
   check('overlay cells are not mixed up between requests', at(16, 16) < 40 && Math.abs(at(20, 20) - 128) < 12, `corner ${at(16, 16)}, next to it ${at(20, 20)}`);
+}
+
+// prepare + stamp: an RGBA image drawn on a JPEG changes only the 16x16 blocks it covers
+{
+  const W = 64, H = 48, g = new Uint8ClampedArray(W * H * 4);
+  for (let i = 0; i < W * H; i++) g.set([(i % W) * 4, ((i / W) | 0) * 5, 90, 255], i * 4);
+  const src = jpeg.stamp(jpeg.makeBase(jpeg.fromPixels(g, W, H, 90)), null);
+  const base = jpeg.prepare(src);
+  const red = new Uint8ClampedArray(10 * 10 * 4);
+  for (let i = 0; i < 100; i++) red.set([255, 0, 0, 255], i * 4);
+  const before = pixels(jpeg.stamp(base, null)), after = pixels(jpeg.stamp(base, red, 20, 20, 10, 10));
+  let outside = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (x >= 16 && x < 32 && y >= 16 && y < 32) continue; // the one block the square is in
+    for (let c = 0; c < 3; c++) outside = Math.max(outside, Math.abs(after[(y * W + x) * 4 + c] - before[(y * W + x) * 4 + c]));
+  }
+  const q = (25 * W + 25) * 4;
+  check('stamp draws only in the blocks it covers', after[q] > 200 && after[q + 1] < 60 && outside === 0, `rgb ${after[q]},${after[q + 1]},${after[q + 2]}, max change elsewhere ${outside}`);
+  const clear = jpeg.stamp(base, new Uint8ClampedArray(10 * 10 * 4), 20, 20, 10, 10);
+  const plain = jpeg.stamp(base, null);
+  const clipped = pixels(jpeg.stamp(base, red, -5, 40, 10, 10));
+  check('stamp: transparent changes nothing, off-edge parts are cut off', clear.length === plain.length && clear.every((b, i) => b === plain[i]) && clipped[(44 * W + 2) * 4] > 200);
 }
 
 // a grayscale JPEG with 2x2 sampling factors is still 8x8 blocks in scan order

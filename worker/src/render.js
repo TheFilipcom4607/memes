@@ -3,7 +3,7 @@
 // Each background is prepared once per output size into a "base" and kept
 // (per isolate, and in Cloudflare's cache per data center for new isolates):
 //   JPEG: the image's DCT coefficients, entropy coded with per-block offsets
-//         (jpeg.js). A request draws its text into the 16x16 cells it covers
+//         (thefjpeg.js). A request draws its text into the 16x16 cells it covers
 //         and re-encodes only the 8x8 blocks under them; every other block is
 //         copied as bits.
 //   GIF:  a palette and pre-encoded LZW bands of every frame (gifout.js). A
@@ -12,7 +12,7 @@
 
 import core from '../../core.js';
 import gif from '../../gif.js';
-import * as jpeg from './jpeg.js';
+import * as jpeg from './thefjpeg.js';
 import { decodePng } from './png.js';
 import { renderOverlay, newOverlay, drawLayer, loadFonts, releaseOverlay } from './text.js';
 import { makeGifBase, renderAnimated, renderReveal, serializeGifBase, deserializeGifBase, gifBaseBytes } from './gifout.js';

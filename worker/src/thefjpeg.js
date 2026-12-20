@@ -1,13 +1,72 @@
-// JPEG without re-encoding the whole picture.
-//
-// A template is turned once into a "base": its DCT coefficients (straight from
-// the source file, so no quality is lost) re-entropy-coded as one baseline scan
-// with Huffman tables that can code any symbol, plus the bit offset and DC
-// predictors of every MCU. A meme is then the base with only the MCUs under
-// the text decoded, drawn on and coded again; every other MCU is copied as bits.
-//
-// Also here: decoding a base (or any part of it) to pixels, and making a base
-// from RGB pixels (for PNG/GIF backgrounds and resized templates).
+/*
+ * thefjpeg: draw on a JPEG without re-encoding it
+ *
+ * Stamps a watermark, caption, badge or any RGBA image onto a JPEG in about a
+ * millisecond. Only the 16x16 blocks under it are decoded and re-encoded;
+ * every other block is copied as bits, so the rest of the picture keeps its
+ * exact quality. One file, no dependencies, plain JavaScript (an ES module).
+ * Tested in Node 24, Cloudflare Workers and Chrome.
+ *
+ * Made by TheFilip (https://thefilip.com) as the engine of the meme API at
+ * https://memes.thefilip.com, which renders every JPEG with it.
+ *
+ *   Docs:   https://memes.thefilip.com/thefjpeg (Markdown: /thefjpeg.md)
+ *   Source: https://github.com/TheFilipcom4607/memes/blob/main/worker/src/thefjpeg.js
+ *   How it works: https://memes.thefilip.com/how-it-works
+ *
+ * Use
+ *
+ *   import { prepare, stamp } from './thefjpeg.js';
+ *   const base = prepare(jpegBytes);           // once per image (~10 ms), keep it
+ *   const out = stamp(base, rgba, x, y, w, h); // ~1 ms: JPEG bytes with rgba drawn at x, y
+ *
+ * API
+ *
+ *   prepare(jpegBytes) -> base               a JPEG (Uint8Array or Buffer) to a base
+ *   stamp(base, rgba, x, y, w, h) -> bytes   draw a w x h RGBA image (4 bytes per
+ *                                            pixel, straight alpha) at x, y; the base
+ *                                            is unchanged, stamp it as often as you like
+ *   serializeBase(base) -> bytes             a base to bytes, to cache it
+ *   deserializeBase(bytes) -> base           and back
+ *   makeBase(fromPixels(rgba, w, h, q = 88)) a base from raw pixels (PNG, canvas...)
+ *   decodeRGB(base, x, y, w, h) -> bytes     a rectangle of a base as RGB
+ *   isJpeg(bytes) -> boolean
+ *
+ * Good to know: the output has no EXIF, ICC profile or orientation tag; it's a
+ * baseline JPEG, so a progressive input can come out bigger; arithmetic-coded,
+ * 12-bit, lossless and hierarchical JPEGs throw; it draws pixels, not text
+ * (draw text with a canvas or a font library first).
+ *
+ * How it works: a JPEG is turned once into a "base": its DCT coefficients
+ * (straight from the source file, so no quality is lost) re-entropy-coded as
+ * one baseline scan with Huffman tables that can code any symbol, plus the bit
+ * offset and DC predictors of every MCU. A stamp is then the base with only
+ * the MCUs under it decoded, drawn on and coded again; every other MCU is
+ * copied as bits. Also here: decoding a base (or part of it) to pixels, and
+ * making a base from RGB pixels.
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 TheFilip
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
 
 /* ---------------------------------------------------------------- tables */
 
@@ -672,7 +731,8 @@ export function serializeBase(b) {
 }
 
 export function deserializeBase(buf) {
-  const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  let u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  if (u8.byteOffset & 3) u8 = u8.slice(); // Uint32Array views need 4-byte alignment
   const head = new Uint32Array(u8.buffer, u8.byteOffset, 5);
   if (head[0] !== 0x4d4a4231) throw new Error('not a base');
   let o = 20;
@@ -687,6 +747,49 @@ export function deserializeBase(buf) {
   };
   delete base.bitsLen;
   return prepareBase(base);
+}
+
+/* -------------------------------------------------------- the simple API */
+
+/**
+ * JPEG bytes -> base, ready for stamp(). Keeps the image's own coefficients
+ * where it can; other JPEGs (CMYK, unusual sampling) are re-encoded once at
+ * quality 88. For PNGs or other pixels: makeBase(fromPixels(rgba, w, h)).
+ */
+export function prepare(bytes) {
+  const frame = decodeCoefficients(bytes);
+  if (canUseCoefficients(frame)) return makeBase(frame);
+  return makeBase(fromPixels(frameToRGBA(frame), frame.width, frame.height, 88));
+}
+
+/**
+ * Draw a w x h RGBA image (straight alpha, 4 bytes per pixel) at x, y on a
+ * base and return the JPEG bytes. Only the 16x16 blocks it covers are
+ * re-encoded; parts outside the image are cut off. Pass null to get the base
+ * as it is.
+ */
+export function stamp(base, rgba, x = 0, y = 0, w = base.width, h = base.height) {
+  if (!rgba) return patch(base, null);
+  x = Math.floor(x); y = Math.floor(y);
+  const x0 = Math.max(0, x), y0 = Math.max(0, y);
+  const x1 = Math.min(base.width, x + w), y1 = Math.min(base.height, y + h);
+  const cols = Math.ceil(base.width / 16);
+  const slot = new Int32Array(cols * Math.ceil(base.height / 16)).fill(-1);
+  if (x1 <= x0 || y1 <= y0) return patch(base, null);
+  // the overlay patch() reads: 16x16 cells of premultiplied planar R, G, B, A
+  const cx0 = x0 >> 4, cy0 = y0 >> 4, cx1 = (x1 - 1) >> 4, cy1 = (y1 - 1) >> 4;
+  const pool = new Uint8ClampedArray((cx1 - cx0 + 1) * (cy1 - cy0 + 1) * 1024);
+  let used = 0;
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) slot[cy * cols + cx] = used++ * 1024;
+  for (let py = y0; py < y1; py++) {
+    for (let px = x0; px < x1; px++) {
+      const i = ((py - y) * w + px - x) * 4, a = rgba[i + 3];
+      if (!a) continue;
+      const q = slot[(py >> 4) * cols + (px >> 4)] + (py & 15) * 16 + (px & 15), k = a / 255;
+      pool[q] = rgba[i] * k; pool[q + 256] = rgba[i + 1] * k; pool[q + 512] = rgba[i + 2] * k; pool[q + 768] = a;
+    }
+  }
+  return patch(base, { cols, slot, pool });
 }
 
 /* ---------------------------------------------------------- base decoding */
