@@ -694,7 +694,7 @@ url = res.json()[<span class="ts">"url"</span>]</code></pre>
       <tr><td><code>422</code></td><td>Bad option, e.g. an unknown font or color</td></tr>
     </tbody>
   </table>
-  <p>Every image is cached at the edge for a day, so after the first request a link loads instantly.</p>
+  <p>Cloudflare caches rendered images at the edge for up to 30 days. Browsers can cache them for a day.</p>
 
   <h2 id="identify">Calling it from code</h2>
   <p>There's no key or sign-up, but if you call the API from a bot, script, app or AI agent, please say who you are in the <code>User-Agent</code> header: its name, a link or email for whoever runs it, and what it's for. Then if something goes wrong, I can reach you instead of guessing.</p>
@@ -717,7 +717,7 @@ res = requests.get(<span class="ts">"<span class="origin">https://memes.thefilip
     <span class="ts">"User-Agent"</span>: <span class="ts">"MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot)"</span>,
 })</code></pre>
   </div>
-  <p class="muted">Put it in the header, not in the URL: extra query parameters make every link unique, so they miss the edge cache, and they stick to every link you share. Browsers don't let pages set <code>User-Agent</code>, and that's fine; just embed the image link as usual.</p>
+  <p class="muted">Put it in the header, not in the URL: anything in the URL stays in the link when you share it. Browsers don't let pages set <code>User-Agent</code>, and that's fine; just embed the image link as usual.</p>
 
   <footer>
     <div>Like it? <a href="https://github.com/TheFilipcom4607/memes" target="_blank" rel="noopener">Star it on GitHub ⭐</a>, it helps other people find it.</div>

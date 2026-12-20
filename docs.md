@@ -2,7 +2,7 @@
 
 Put a template and your text in a URL and get an image back. Use it anywhere an image link works: Discord, Slack, GitHub READMEs, bots, your own site.
 
-- Blazing fast (<10ms for jpeg)
+- Typically 2–10 ms of CPU time per JPEG once the template is ready
 - No API key, no account
 - Open CORS
 - JPG and GIF
@@ -263,4 +263,4 @@ res = requests.get("https://memes.thefilip.com/api/images/drake/writing_tests/sh
 })
 ```
 
-Put it in the header, not in the URL: extra query parameters make every link unique, so they miss the edge cache, and they stick to every link you share. Browsers don't let pages set `User-Agent`, and that's fine; just embed the image link as usual.
+Put it in the header, not in the URL: anything in the URL stays in the link when you share it. Browsers don't let pages set `User-Agent`, and that's fine; just embed the image link as usual.

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meme Maker &amp; API by TheFilip – free meme generator, no watermark</title>
-<meta name="description" content="Free meme maker by TheFilip: 1,400+ templates, no watermark, no account, no ads. Runs in your browser, plus a URL API that turns any link into a meme image.">
+<title>Fast meme API &amp; free meme generator · TheFilip</title>
+<meta name="description" content="Make a meme with one URL. No API key, 1,400+ templates, JPG and GIF. Self-host on Cloudflare Workers or use the free browser editor. No ads or watermarks.">
 <link rel="canonical" href="https://memes.thefilip.com/">
 <link rel="describedby" href="/llms.txt">
 <meta property="og:site_name" content="memes by TheFilip">
-<meta property="og:title" content="Meme Maker & API by TheFilip – free meme generator, no watermark">
-<meta property="og:description" content="Free meme maker: 1,400+ templates, no watermark, no account, no ads. Runs in your browser, plus a URL API that turns any link into a meme image.">
+<meta property="og:title" content="Fast meme API &amp; free meme generator · TheFilip">
+<meta property="og:description" content="Make a meme with one URL. No API key, 1,400+ templates, JPG and GIF. Self-host on Cloudflare Workers or use the free browser editor. No ads or watermarks.">
 <meta property="og:url" content="https://memes.thefilip.com/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://memes.thefilip.com/assets/editor.jpg">
@@ -17,8 +17,8 @@
 <meta property="og:image:height" content="800">
 <meta property="og:image:alt" content="The meme editor with a Drake meme open">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Meme Maker & API by TheFilip – free meme generator, no watermark">
-<meta name="twitter:description" content="1,400+ templates, no watermark, no account. Editor in your browser, memes from a URL.">
+<meta name="twitter:title" content="Fast meme API &amp; free meme generator · TheFilip">
+<meta name="twitter:description" content="Make a meme with one URL. No API key, 1,400+ templates, JPG and GIF. Self-host on Cloudflare Workers or use the free browser editor. No ads or watermarks.">
 <meta name="twitter:image" content="https://memes.thefilip.com/assets/editor.jpg">
 <script type="application/ld+json">
 {
@@ -45,7 +45,7 @@
       "name": "memes",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any",
-      "description": "Free meme maker with 1,400+ templates, no watermark, plus an API that turns a URL into a meme image.",
+      "description": "Make a meme with one URL. No API key, 1,400+ templates, JPG and GIF. Self-host on Cloudflare Workers or use the free browser editor. No ads or watermarks.",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "author": { "@id": "https://thefilip.com/#person" }
     }
@@ -386,13 +386,13 @@ main ul.chips li { margin: 0; font-size: 13px; padding: 3px 10px; border: 1px so
 
 <main class="wrap">
   <section class="hero">
-    <h1>No bullshit meme generator for free without a watermark. Also the fastest meme api on the internet™</h1>
-    <p>1,400+ templates. Pick one, type your text, copy it straight into Discord. Everything happens in your browser, and nothing gets uploaded. It just works. Or use the super fast api, your choice.</p>
+    <h1>No bullshit meme generator. Also the fastest meme api on the internet™</h1>
+    <p>Pick from 1,400+ templates or use your own image. Add captions and copy your meme straight from your browser. No ads, no account, no watermark.</p>
     <div class="actions">
       <a class="btn primary" href="/app">Open the editor</a>
       <a class="btn" href="/docs">API docs</a>
     </div>
-    <img class="shot" src="assets/editor.jpg" width="1360" height="800" alt="The editor with a Drake meme open">
+    <a href="/app"><img class="shot" src="assets/editor.jpg" width="1360" height="800" alt="Open the meme editor"></a>
   </section>
 
   <h2>What you can do</h2>
@@ -409,12 +409,12 @@ main ul.chips li { margin: 0; font-size: 13px; padding: 3px 10px; border: 1px so
   <p>The editor is a single web page. Template images come from <a href="https://github.com/jacebrowning/memegen">memegen</a> and <a href="https://imgflip.com/memetemplates">imgflip</a> as clean blank pictures, and the text is drawn on top in your browser. That's why there's no watermark: no server ever touches your meme. Your own images stay on your device.</p>
   <p>Undo works for everything, and there are keyboard shortcuts for the boring parts (<kbd>/</kbd> to search, <kbd>T</kbd> for new text, <kbd>Ctrl+Enter</kbd> to copy).</p>
 
-  <h2>Memes from a URL</h2>
+  <h2>Meme API. One URL. No API key.</h2>
   <div class="example">
     <div>
-      <p>There's also an API. It's free, simple and blazing fast (<10ms for jpegs*) Put the template and the text in a link and you get an image back. It works in chat apps, READMEs, bots and anything else that shows images.</p>
+      <p>Put a template and your captions in a link and get a JPG or GIF back. A new JPEG renders in 2–10 ms, and repeats come straight from Cloudflare’s edge cache. Use it in bots, READMEs, chats or anywhere an image link works.</p>
       <pre><code><span class="origin">https://memes.thefilip.com</span>/api/images/drake/watermarked_meme_generators/this_one.jpg</code></pre>
-      <p class="muted">Underscores are spaces. End it with <code>.gif</code> for an animated version. Pick a font, colors or size with query parameters, or use your own background image.</p>
+      <p class="muted">Underscores are spaces. Change <code>.jpg</code> to <code>.gif</code> to reveal the captions one at a time. Want your own? <a href="https://github.com/TheFilipcom4607/memes#the-editor-and-the-api">Host it</a> on one Cloudflare Worker.</p>
       <div class="actions"><a class="btn" href="/docs">Read the API docs</a><a class="btn" href="/gallery">See example memes</a></div>
     </div>
     <img src="assets/example.jpg" width="220" height="220" alt="Drake meme: watermarked meme generators / this one">
@@ -422,7 +422,7 @@ main ul.chips li { margin: 0; font-size: 13px; padding: 3px 10px; border: 1px so
 
   <footer>
     <div>Like it? <a href="https://github.com/TheFilipcom4607/memes" target="_blank" rel="noopener">Star it on GitHub ⭐</a>, it helps other people find it.</div>
-    A meme maker and meme API by <a href="https://thefilip.com">TheFilip</a>.
+    A meme API and generator by <a href="https://thefilip.com">TheFilip</a>.
     Templates from <a href="https://github.com/jacebrowning/memegen">memegen</a> and <a href="https://imgflip.com/memetemplates">imgflip</a>.
     Fonts from <a href="https://fontsource.org">Fontsource</a>.
     For bots: <a href="/llms.txt">llms.txt</a>.

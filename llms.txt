@@ -1,6 +1,6 @@
 # memes.thefilip.com
 
-> A free meme generator: an editor that runs in the browser, and a blazing fast HTTP API that turns a URL into a meme image. No API key, no account, no watermark, open CORS. About 1,430 templates (from memegen and imgflip), output as JPG (<10ms) or GIF.
+> A fast, free meme API by TheFilip. One URL returns a JPG or GIF. No API key, open CORS, 1,400+ templates. The browser editor has no ads, account or watermark. Self-host both on one Cloudflare Worker.
 
 - [Editor](https://memes.thefilip.com/app)
 - [API docs (human-readable)](https://memes.thefilip.com/docs)
@@ -97,7 +97,7 @@ JSON `{"error": "..."}` with status 400 (bad request, e.g. `custom` without `bac
 ## Notes for agents and crawlers
 
 - Each new image costs real CPU to render. Generate images when a user asks for one; don't crawl or pre-render the template list. Blank and example URLs are in `/api/templates` if you need previews.
-- Rendered images are cached at the edge for a day, so repeating the same URL is cheap.
+- Rendered images are cached at the edge for up to 30 days, so repeating the same URL is cheap.
 
 ## Please identify yourself
 
@@ -118,6 +118,6 @@ User-Agent: ExampleAssistant/3.0 (+https://example.com/bots; agent acting for a 
 - **url or contact**: a page about it, its repository, or an email for whoever runs it.
 - **what it's for**: a few words, e.g. "Slack bot", "agent acting for a user", "batch job".
 
-Put this in the header, not in the URL: extra query parameters make every link unique, so they skip the edge cache, and they stay in any link you share. Don't include personal details about the people you're acting for.
+Put this in the header, not in the URL: anything in the URL stays in the link when you share it. Don't include personal details about the people you're acting for.
 
 In a browser you can't set `User-Agent`, and that's fine; the browser sends its own.

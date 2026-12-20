@@ -1,18 +1,34 @@
 # memes
 
-A free meme generator that runs in your browser, plus an API that makes memes from a URL. No watermark, no account, no ads.
+A fast meme API and a no-bullshit generator. One URL gives you a JPG or GIF you can use in a bot, a README, a chat or your own app. No API key, no account, no watermark.
 
-**[Open the editor](https://memes.thefilip.com/app)** · **[API docs](https://memes.thefilip.com/docs)**
+**[API docs](https://memes.thefilip.com/docs)** · **[Open the editor](https://memes.thefilip.com/app)** · **[Self-host](#the-editor-and-the-api)**
+
+One Cloudflare Worker serves the API, editor and docs. No database or separate image server.
 
 If it's useful to you, a ⭐ on this repo helps other people find it.
+
+## The API
+
+Once a template is ready, a new JPEG typically takes 2–10 ms of CPU time. Cloudflare caches the result at the edge for up to 30 days. CORS is open. It's a spiritual successor to [memegen](https://github.com/jacebrowning/memegen): the same memes-from-a-URL idea, grown into a full editor with animated GIFs and your own background images.
+
+```
+https://memes.thefilip.com/api/images/drake/writing_docs/reading_the_readme.jpg
+```
+
+![Drake meme: writing docs / reading the readme](https://memes.thefilip.com/api/images/drake/writing_docs/reading_the_readme.jpg)
+
+Each part after the template is one text box, and `_` is a space. Options go in the query string (`?font=arial&color=yellow`), the extension picks JPG or GIF (`.png` links redirect to `.jpg`), and `POST /api/images` returns a finished link if you'd rather not escape text yourself.
+
+The **[API docs](https://memes.thefilip.com/docs)** have everything else: all the options, text escapes, your own background images, the template list, and a playground to build links in.
+
+## The editor
 
 ![The editor with a Drake meme open](assets/editor.jpg)
 
 Pick one of ~1,430 templates (or your own image), type your text, and copy the result straight into Discord, Slack or wherever. Everything happens in your browser and nothing gets uploaded.
 
 The templates are clean blanks from [memegen](https://github.com/jacebrowning/memegen) and [imgflip](https://imgflip.com/memetemplates), and the text is drawn on a canvas. It's plain HTML, CSS and JS, with no build step and no dependencies (even the GIF decoder and encoder in `gif.js` are written from scratch).
-
-## The editor
 
 - **~1,430 templates**, searchable by name, keyword or example text. Popular ones open with their text boxes already in place; the rest start with a top and a bottom box you can move. Recently used templates come first, and `#drake` in the URL opens that template.
 - **Your own images**: open a file, paste with Ctrl+V, drag and drop, or paste an image URL.
@@ -41,20 +57,6 @@ The templates are clean blanks from [memegen](https://github.com/jacebrowning/me
 | Double-click | edit a text box, or add one where you clicked |
 | Shift while dragging | keep aspect ratio (text) / free resize (images) / 15° rotation steps |
 | Alt while dragging | no snapping |
-
-## The API
-
-Put a template and your text in a URL and you get an image back. No API key, open CORS, cached at the edge. It's a spiritual successor to [memegen](https://github.com/jacebrowning/memegen): the same memes-from-a-URL idea, grown into a full editor with animated GIFs and your own background images.
-
-```
-https://memes.thefilip.com/api/images/drake/writing_docs/reading_the_readme.jpg
-```
-
-![Drake meme: writing docs / reading the readme](https://memes.thefilip.com/api/images/drake/writing_docs/reading_the_readme.jpg)
-
-Each part after the template is one text box, and `_` is a space. Options go in the query string (`?font=arial&color=yellow`), the extension picks JPG or GIF (`.png` links redirect to `.jpg`), and `POST /api/images` returns a finished link if you'd rather not escape text yourself.
-
-The **[API docs](https://memes.thefilip.com/docs)** have everything else: all the options, text escapes, your own background images, the template list, and a playground to build links in.
 
 ## Run it yourself
 
