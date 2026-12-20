@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meme API – free meme maker API, no key, PNG/JPG/GIF · TheFilip</title>
-<meta name="description" content="Free meme maker API by TheFilip: put a template and your text in a URL, get an image back. No API key, open CORS, PNG, JPG and GIF, 1,400+ templates, cached at the edge.">
+<title>Meme API – free meme maker API, no key, JPG/GIF · TheFilip</title>
+<meta name="description" content="Free meme maker API by TheFilip: put a template and your text in a URL, get an image back. No API key, open CORS, JPG and GIF, 1,400+ templates, cached at the edge.">
 <link rel="canonical" href="https://memes.thefilip.com/docs">
 <link rel="alternate" type="text/markdown" href="/docs.md" title="API docs as Markdown">
 <link rel="describedby" href="/llms.txt">
 <meta property="og:site_name" content="memes by TheFilip">
-<meta property="og:title" content="Meme API – free meme maker API, no key, PNG/JPG/GIF">
-<meta property="og:description" content="Put a template and your text in a URL, get an image back. No API key, open CORS, PNG, JPG and GIF, 1,400+ templates, cached at the edge.">
+<meta property="og:title" content="Meme API – free meme maker API, no key, JPG/GIF">
+<meta property="og:description" content="Put a template and your text in a URL, get an image back. No API key, open CORS, JPG and GIF, 1,400+ templates, cached at the edge.">
 <meta property="og:url" content="https://memes.thefilip.com/docs">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday.jpg">
@@ -18,7 +18,7 @@
 <meta property="og:image:height" content="1200">
 <meta property="og:image:alt" content="A Drake meme made by the URL API">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Meme API – free meme maker API, no key, PNG/JPG/GIF">
+<meta name="twitter:title" content="Meme API – free meme maker API, no key, JPG/GIF">
 <meta name="twitter:description" content="Put a template and your text in a URL, get an image back. No API key, open CORS, edge-cached.">
 <meta name="twitter:image" content="https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday.jpg">
 <script type="application/ld+json">
@@ -39,7 +39,7 @@
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Any",
       "description": "Free meme maker API: put a template and your text in a URL, get an image back. No API key, open CORS.",
-      "featureList": ["No API key", "Open CORS", "PNG, JPG and animated GIF output", "1,400+ templates", "Custom background images", "Edge-cached"],
+      "featureList": ["No API key", "Open CORS", "JPG and animated GIF output", "1,400+ templates", "Custom background images", "Edge-cached"],
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "author": { "@id": "https://thefilip.com/#person" }
     },
@@ -402,6 +402,7 @@ main ul.chips li { margin: 0; font-size: 13px; padding: 3px 10px; border: 1px so
   <a href="#templates">Templates &amp; fonts</a>
   <a href="#post">POST</a>
   <a href="#errors">Errors</a>
+  <a href="#identify">Calling it from code</a>
 </aside>
 
 <main>
@@ -409,7 +410,7 @@ main ul.chips li { margin: 0; font-size: 13px; padding: 3px 10px; border: 1px so
     <h1>Meme API</h1>
     <p>Put a template and your text in a URL and get an image back. Use it anywhere an image link works: Discord, Slack, GitHub READMEs, bots, your own site. A spiritual successor to <a href="https://github.com/jacebrowning/memegen">memegen</a>, the original memes-from-a-URL API.</p>
     <ul class="chips">
-      <li>No API key</li><li>Open CORS</li><li>PNG, JPG, GIF</li><li>1,400+ templates</li><li>Cached at the edge</li>
+      <li>No API key</li><li>Open CORS</li><li>JPG and GIF</li><li>1,400+ templates</li><li>Cached at the edge</li>
     </ul>
   </section>
 
@@ -484,7 +485,7 @@ url = <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/a
         </div>
         <div>
           <label for="bExt">Format</label>
-          <select id="bExt"><option>jpg</option><option>png</option><option>gif</option></select>
+          <select id="bExt"><option>jpg</option><option>gif</option></select>
         </div>
       </div>
       <label for="bUrl">Image URL</label>
@@ -509,6 +510,7 @@ url = <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/a
     <a href="api/images/cmm/the_api_is_fast_now.jpg?color=yellow" target="_blank"><img loading="lazy" src="api/images/cmm/the_api_is_fast_now.jpg?color=yellow" alt=""><code>cmm/<wbr>the_api_is_fast_now.jpg<wbr>?color=yellow</code></a>
     <a href="api/images/gru/make_a_meme_api/write_the_docs/nobody_reads_the_docs/nobody_reads_the_docs.jpg?font=arial&amp;case=none" target="_blank"><img loading="lazy" src="api/images/gru/make_a_meme_api/write_the_docs/nobody_reads_the_docs/nobody_reads_the_docs.jpg?font=arial&amp;case=none" alt=""><code>gru/<wbr>make_a_meme_api/<wbr>write_the_docs/<wbr>nobody_reads_the_docs/<wbr>nobody_reads_the_docs.jpg<wbr>?font=arial<wbr>&amp;case=none</code></a>
   </div>
+  <p><a href="gallery.html">See all the example memes in the gallery →</a></p>
 
   <div class="part">Reference</div>
 
@@ -563,7 +565,7 @@ url = <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/a
     </div>
     <div>
       <div class="name"><code>width</code> <code>height</code><span>default: the template's size</span></div>
-      <p>Output size in pixels, <code>10</code> to <code>2000</code> (GIFs up to <code>800</code>). Give one; the other follows the image's shape.</p>
+      <p>Output size in pixels, <code>10</code> to <code>2000</code>. Give one; the other follows the image's shape. The longer side is at most <code>2000</code> (GIFs <code>800</code>), so bigger templates shrink to fit.</p>
     </div>
     <div>
       <div class="name"><code>background</code></div>
@@ -572,15 +574,11 @@ url = <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/a
   </div>
 
   <h2 id="formats">Formats</h2>
-  <p>The file extension picks the format. Each template's <code>blank</code> and <code>example</code> links already use the one that fits it best.</p>
+  <p>The file extension picks the format: JPEG or GIF. Each template's <code>blank</code> and <code>example</code> links already use the one that fits it.</p>
   <div class="params">
     <div>
       <div class="name"><code>.jpg</code></div>
-      <p>Photo templates (most of them). Usually 5–10 times smaller than PNG, so it loads fastest. <code>.jpeg</code> works too.</p>
-    </div>
-    <div>
-      <div class="name"><code>.png</code></div>
-      <p>Lossless. Best for templates that are flat drawings or screenshots. Any other extension, like <code>.webp</code>, redirects here.</p>
+      <p>Every still template. <code>.jpeg</code> works too. Any other extension, like <code>.png</code> or <code>.webp</code>, redirects to <code>.jpg</code> (old <code>.png</code> links keep working that way).</p>
     </div>
     <div>
       <div class="name"><code>.gif</code></div>
@@ -589,7 +587,7 @@ url = <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/a
   </div>
 
   <h2 id="custom">Your own background</h2>
-  <p>Use <code>custom</code> as the template and pass an image URL. PNG, JPEG and GIF work, up to 8 MB. An animated GIF plays when you ask for <code>.gif</code>.</p>
+  <p>Use <code>custom</code> as the template and pass an image URL. PNG, JPEG and GIF work, up to 8 MB and 4 megapixels (2000×2000; shrink bigger photos first). An animated GIF plays when you ask for <code>.gif</code>.</p>
   <div class="code">
     <div class="bar"><span>URL</span></div>
 <pre><code><span class="origin">https://memes.thefilip.com</span>/api/images/custom/top_text/bottom_text.jpg?background=<span class="ts">https://example.com/cat.jpg</span></code></pre>
@@ -676,7 +674,7 @@ url = res.json()[<span class="ts">"url"</span>]</code></pre>
     </div>
     <div>
       <div class="name"><code>extension</code><span>default: what fits the template</span></div>
-      <p><code>"jpg"</code>, <code>"png"</code> or <code>"gif"</code>.</p>
+      <p><code>"jpg"</code> or <code>"gif"</code> (<code>"png"</code> gives a <code>.jpg</code> link).</p>
     </div>
     <div>
       <div class="name">Any <a href="#options">option</a></div>
@@ -690,7 +688,7 @@ url = res.json()[<span class="ts">"url"</span>]</code></pre>
     <tbody>
       <tr><td><code>400</code></td><td>Bad request, e.g. <code>custom</code> without a background</td></tr>
       <tr><td><code>404</code></td><td>Unknown template</td></tr>
-      <tr><td><code>413</code></td><td>Background image over 8 MB</td></tr>
+      <tr><td><code>413</code></td><td>Background image over 8 MB or 4 megapixels</td></tr>
       <tr><td><code>414</code></td><td>More than 10 text boxes or 500 characters of text</td></tr>
       <tr><td><code>415</code></td><td>Background isn't a PNG, JPEG or GIF</td></tr>
       <tr><td><code>422</code></td><td>Bad option, e.g. an unknown font or color</td></tr>
@@ -698,13 +696,38 @@ url = res.json()[<span class="ts">"url"</span>]</code></pre>
   </table>
   <p>Every image is cached at the edge for a day, so after the first request a link loads instantly.</p>
 
+  <h2 id="identify">Calling it from code</h2>
+  <p>There's no key or sign-up, but if you call the API from a bot, script, app or AI agent, please say who you are in the <code>User-Agent</code> header: its name, a link or email for whoever runs it, and what it's for. Then if something goes wrong, I can reach you instead of guessing.</p>
+  <div class="code">
+    <div class="bar"><span>Header</span></div>
+<pre><code>User-Agent: MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot)</code></pre>
+  </div>
+  <div class="code" data-tabs>
+    <div class="bar">
+      <button class="on">curl</button><button>JavaScript</button><button>Python</button>
+    </div>
+<pre><code>curl -o meme.jpg -A <span class="ts">"MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot)"</span> \
+  <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/api/images/drake/writing_tests/shipping_on_friday.jpg"</span></code></pre>
+<pre hidden><code><span class="tk">const</span> res = <span class="tk">await</span> fetch(<span class="ts">'<span class="origin">https://memes.thefilip.com</span>/api/images/drake/writing_tests/shipping_on_friday.jpg'</span>, {
+  headers: { <span class="ts">'user-agent'</span>: <span class="ts">'MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot)'</span> },
+});</code></pre>
+<pre hidden><code><span class="tk">import</span> requests
+
+res = requests.get(<span class="ts">"<span class="origin">https://memes.thefilip.com</span>/api/images/drake/writing_tests/shipping_on_friday.jpg"</span>, headers={
+    <span class="ts">"User-Agent"</span>: <span class="ts">"MemeBot/1.2 (+https://github.com/someone/memebot; Discord bot)"</span>,
+})</code></pre>
+  </div>
+  <p class="muted">Put it in the header, not in the URL: extra query parameters make every link unique, so they miss the edge cache, and they stick to every link you share. Browsers don't let pages set <code>User-Agent</code>, and that's fine; just embed the image link as usual.</p>
+
   <footer>
+    <div>Like it? <a href="https://github.com/TheFilipcom4607/memes" target="_blank" rel="noopener">Star it on GitHub ⭐</a>, it helps other people find it.</div>
     <a href="./">Home</a> · <a href="/app">Editor</a> · JSON index at <a href="api">/api</a> · <a href="/docs.md">docs as Markdown</a> · A free meme maker API by <a href="https://thefilip.com">TheFilip</a>
   </footer>
 </main>
 </div>
 
 <script src="core.js"></script>
+<script src="examples.js"></script>
 <script src="docs.js"></script>
 </body>
 </html>

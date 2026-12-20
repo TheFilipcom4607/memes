@@ -200,11 +200,10 @@
     return { x, ys, lw };
   }
 
-  // API image format for a template: animated ones play as GIF, photos are
-  // much smaller (and faster) as JPEG, the rest stay PNG
+  // the API's format for a template: GIF for animated ones, else JPEG (the
+  // API makes no PNGs: .png links redirect to .jpg)
   function defaultExt(t) {
-    if (t.anim || t.animated) return 'gif';
-    return /\.jpe?g$/i.test(t.img || '') ? 'jpg' : 'png';
+    return t.anim || t.animated ? 'gif' : 'jpg';
   }
 
   /* ---------------------------------------------------- memegen URL escaping */
@@ -227,8 +226,11 @@
         case '\\': out += '~b'; break;
         case '<': out += '~l'; break;
         case '>': out += '~g'; break;
-        case '"': out += "''"; break;
         case '~': out += '~t'; break;
+        // ' is valid in a URL, but crawlers, chat apps and Markdown linkifiers often end a
+        // link there; so " is %22 rather than memegen's '' (both still decode, see below)
+        case "'": out += '%27'; break;
+        case '"': out += '%22'; break;
         default: out += encodeURIComponent(ch);
       }
     }
