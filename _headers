@@ -3,17 +3,17 @@
 
 /docs.md
   Content-Type: text/markdown; charset=utf-8
-  Link: <https://memes.thefilip.com/docs>; rel="alternate"
+  Link: <https://memes.thefilip.com/docs>; rel="canonical"
   Link: <https://memes.thefilip.com/llms.txt>; rel="describedby"
 
 /how-it-works.md
   Content-Type: text/markdown; charset=utf-8
-  Link: <https://memes.thefilip.com/how-it-works>; rel="alternate"
+  Link: <https://memes.thefilip.com/how-it-works>; rel="canonical"
   Link: <https://memes.thefilip.com/llms.txt>; rel="describedby"
 
 /thefjpeg.md
   Content-Type: text/markdown; charset=utf-8
-  Link: <https://memes.thefilip.com/thefjpeg>; rel="alternate"
+  Link: <https://memes.thefilip.com/thefjpeg>; rel="canonical"
   Link: <https://memes.thefilip.com/llms.txt>; rel="describedby"
 
 /templates.json

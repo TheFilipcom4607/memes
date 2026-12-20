@@ -237,6 +237,7 @@ aside {
   color: var(--muted);
   text-align: center;
 }
+#empty h1 { margin: 0; font-size: 18px; color: var(--text); }
 #empty p { margin: 0; }
 #stage.drop::after {
   content: "Drop image";

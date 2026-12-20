@@ -1,16 +1,16 @@
-# thefjpeg: add a watermark or text to a JPEG without re-encoding it
+# Watermark a JPEG in JavaScript with thefjpeg
 
-Draw a watermark, caption, price tag or badge on a JPEG in about a millisecond. Only the few 16×16 blocks under it get re-encoded. The rest of the photo is copied bit for bit, so it keeps its exact quality. One JavaScript file, no dependencies, for Node, Cloudflare Workers and the browser.
+Prepare a photo once, then add a different logo, caption or badge to each copy without re-encoding the whole JPEG. thefjpeg is one JavaScript file with no dependencies. It runs in Node.js, browsers and Cloudflare Workers.
 
-- 1 ms to watermark a 1280×1280 photo
-- 2.3% of its blocks re-encoded
+- 1 ms per stamp on a 1280×1280 photo
+- 2.3% of blocks touched
 - 0 dependencies
 
 This is the Markdown version of <https://memes.thefilip.com/thefjpeg>. Download: <https://raw.githubusercontent.com/TheFilipcom4607/memes/main/worker/src/thefjpeg.js>. Source: <https://github.com/TheFilipcom4607/memes/blob/main/worker/src/thefjpeg.js>.
 
 ![Earthrise with '© 2026 yourphotos.com' in the corner, and next to it the same photo darkened except for the blocks under the watermark](https://memes.thefilip.com/assets/thefjpeg.jpg)
 
-Left: a watermark stamped on [Earthrise](https://commons.wikimedia.org/wiki/File:NASA-Apollo8-Dec24-Earthrise.jpg) (NASA, public domain). Right: the only part of the file that was re-encoded, 149 of 6,400 blocks. Everything else is the original JPEG data.
+Left: a watermark stamped on [Earthrise](https://commons.wikimedia.org/wiki/File:NASA-Apollo8-Dec24-Earthrise.jpg) (NASA, public domain). On the right, the watermark covers just 149 of 6,400 blocks. The rest of the photo keeps its original quality.
 
 ## What it's for
 
@@ -23,11 +23,13 @@ Anything where the same picture gets something small drawn on it, over and over 
 - **Edge and serverless image APIs:** no native code or WebAssembly, so it runs where libvips and sharp can't, like Cloudflare Workers.
 - **Memes:** it started as the engine of this site's [meme API](https://memes.thefilip.com/docs), which makes every JPEG with it.
 
-## Why it's fast and lossless
+## How does thefjpeg preserve JPEG quality?
 
-A JPEG is stored as 16×16 blocks, packed into one stream of bits. The usual way to draw on one is to decode every block to pixels, draw, and encode every block again: slow, and the whole photo loses a bit of quality each time. thefjpeg reads the image once into a "base", which keeps the original data plus where every block starts. Each stamp then decodes and re-encodes only the blocks under what you draw and copies the rest straight from the base. On the photo above that's about 1 ms per stamp, against 40 ms for decoding and re-encoding the whole thing in the same code. The full story, with diagrams, is in [how it works](https://memes.thefilip.com/how-it-works).
+For most JPEGs, `prepare()` stores the original JPEG coefficients in a reusable base. Each call to `stamp()` blends pixels only in the blocks under the watermark. The rest of the photo keeps its original quality. CMYK files and JPEGs with unusual colour sampling need one full conversion up front.
 
-## Get it
+Preparing a 1280×1280 photo takes about 10 ms. On the photo above, each watermark then takes about 1 ms, compared with 40 ms to decode and re-encode the whole photo in the same code. See [how JPEG patching works](https://memes.thefilip.com/how-it-works) for diagrams and benchmarks.
+
+## Download thefjpeg
 
 It's not on npm: it's one file you copy into your project.
 
@@ -37,9 +39,9 @@ curl -O https://raw.githubusercontent.com/TheFilipcom4607/memes/main/worker/src/
 
 It's an ES module with no imports. I've tested it in Node 24, on Cloudflare Workers and in Chrome. There are no versions: you get the file as it is when you copy it, and fixes land in [the repo](https://github.com/TheFilipcom4607/memes).
 
-## Examples
+## JavaScript examples
 
-### Node: a bar across a photo
+### Overlay a translucent bar on a JPEG in Node.js
 
 ```js
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -54,7 +56,7 @@ for (let i = 0; i < w * h; i++) bar.set([0, 0, 0, 128], i * 4);
 writeFileSync('out.jpg', stamp(base, bar, 20, 20, w, h));
 ```
 
-### Browser: text drawn with a canvas
+### Add a text watermark in the browser with Canvas
 
 ```js
 import { prepare, stamp } from './thefjpeg.js';
@@ -62,17 +64,20 @@ import { prepare, stamp } from './thefjpeg.js';
 const bytes = new Uint8Array(await (await fetch('photo.jpg')).arrayBuffer());
 const base = prepare(bytes);
 
-const canvas = new OffscreenCanvas(360, 70), g = canvas.getContext('2d');
+const w = 360, h = 70;
+const g = new OffscreenCanvas(w, h).getContext('2d');
 g.font = 'bold 52px sans-serif';
 g.fillStyle = 'rgba(255, 255, 255, 0.85)';
-g.fillText('SOLD OUT', 8, 56);
-const { data } = g.getImageData(0, 0, 360, 70);
+g.fillText('© Your Studio', 8, 56, w - 16);
+const { data } = g.getImageData(0, 0, w, h);
 
-const jpeg = stamp(base, data, 120, 400, 360, 70);
+const jpeg = stamp(base, data, base.width - w - 16, base.height - h - 16, w, h);
+const img = new Image();
 img.src = URL.createObjectURL(new Blob([jpeg], { type: 'image/jpeg' }));
+document.body.append(img);
 ```
 
-### Cloudflare Worker: a badge on every photo
+### Stamp a badge on each photo in a Cloudflare Worker
 
 ```js
 import { prepare, stamp } from './thefjpeg.js';
@@ -100,7 +105,7 @@ export default {
 
 In real code, put a size limit on that map, or keep bases in a cache with `serializeBase`.
 
-## API
+## thefjpeg API
 
 ### `prepare(jpegBytes) → base`
 
@@ -126,7 +131,7 @@ Decodes just that rectangle of a base to RGB (3 bytes per pixel), for example to
 
 Whether the bytes start like a JPEG file.
 
-## Good to know
+## JPEG formats and limitations
 
 - **Metadata isn't kept.** The output has no EXIF, ICC profile or orientation tag. Photos straight from a phone may show up rotated; turn them upright before `prepare`.
 - **The file can grow.** The output is a baseline JPEG with Huffman tables that can code anything. A progressive photo can come out noticeably bigger (one went from 93 KB to 128 KB); baseline ones stay about the same.

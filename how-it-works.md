@@ -1,6 +1,6 @@
-# How the API makes a JPEG in about a millisecond
+# How the meme API patches a JPEG in 1.3 ms
 
-Short version: it never decodes the whole picture. Only the blocks under the text get decoded, drawn on and encoded again. Everything else gets copied as raw bits.
+Once the template is ready, the API only turns the blocks under the text into pixels. On this 1200×1200 Drake meme, that’s 278 out of 5,625 blocks.
 
 - 1.3 ms to patch a 1200×1200 meme
 - 4.9% of the blocks re-encoded
@@ -10,7 +10,7 @@ This is the Markdown version of <https://memes.thefilip.com/how-it-works>. The A
 
 ![A red line sweeps down a blank Drake template; only the small blocks under the captions light up blue and turn into text](https://memes.thefilip.com/assets/how-it-works.gif)
 
-The red line walks through the file. Blocks it passes are copied as they are; only the blue ones get re-encoded.
+The red line tracks progress through the JPEG. Blue blocks show where the captions change the picture.
 
 ## The normal way is mostly wasted work
 

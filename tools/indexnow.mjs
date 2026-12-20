@@ -8,10 +8,13 @@
 // Run it after a deploy. The key is public by design: engines check that
 // https://memes.thefilip.com/<key>.txt serves it.
 
+import { readFileSync } from "node:fs";
+
 const host = "https://memes.thefilip.com";
 const key = "18f26cd712781b579c891671c8033a49";
 
-const urls = ["/", "/docs", "/app", "/docs.md", "/how-it-works", "/how-it-works.md", "/thefjpeg", "/thefjpeg.md"].map((path) => host + path);
+const sitemap = readFileSync(new URL("../sitemap.xml", import.meta.url), "utf8");
+const urls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]);
 
 if (process.argv.includes("--dry-run")) {
 	console.log(urls.join("\n"));

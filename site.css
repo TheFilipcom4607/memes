@@ -296,6 +296,10 @@ footer { margin: 60px 0 0; padding: 18px 0 30px; border-top: 1px solid var(--lin
   th, td { padding: 7px 8px; }
 }
 
+@media (max-width: 360px) {
+  nav .logo .thumb { display: none; }
+}
+
 main ul:not(.features) { padding-left: 20px; margin: 0 0 12px; }
 main ul:not(.features) li { margin: 0 0 4px; }
 main ul.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 18px 0 0; }

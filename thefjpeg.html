@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>thefjpeg: watermark or add text to a JPEG without re-encoding it · JavaScript</title>
-<meta name="description" content="thefjpeg draws a watermark, caption or badge on a JPEG in about a millisecond without re-encoding the image, so the rest of the photo keeps its exact quality. One JavaScript file, no dependencies, runs in Node, Cloudflare Workers and the browser. MIT.">
+<title>Watermark a JPEG in JavaScript with thefjpeg</title>
+<meta name="description" content="Add text, logos or badges to JPEGs without recompressing the whole photo. One JavaScript file, zero dependencies. Works in Node.js, browsers and Cloudflare Workers.">
+<meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="https://memes.thefilip.com/thefjpeg">
 <link rel="alternate" type="text/markdown" href="/thefjpeg.md" title="thefjpeg docs as Markdown">
 <link rel="describedby" href="/llms.txt">
 <meta property="og:site_name" content="memes by TheFilip">
-<meta property="og:title" content="thefjpeg: add a watermark to a JPEG without re-encoding it">
-<meta property="og:description" content="Stamp a watermark, caption or badge on a JPEG in about a millisecond. Only the blocks under it are re-encoded; the rest of the photo is copied bit for bit. One JS file, no dependencies.">
+<meta property="og:title" content="Watermark a JPEG in JavaScript with thefjpeg">
+<meta property="og:description" content="Add text, logos or badges to JPEGs without recompressing the whole photo. One JavaScript file, zero dependencies. Works in Node.js, browsers and Cloudflare Workers.">
 <meta property="og:url" content="https://memes.thefilip.com/thefjpeg">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://memes.thefilip.com/assets/thefjpeg.jpg">
@@ -32,7 +33,8 @@
       "@type": "SoftwareSourceCode",
       "@id": "https://memes.thefilip.com/thefjpeg#code",
       "name": "thefjpeg",
-      "description": "Draw a watermark, caption or badge on a JPEG without re-encoding the image: only the 16x16 blocks under it are re-encoded, every other block is copied as bits. One JavaScript file with no dependencies.",
+      "description": "Add text, logos or badges to JPEGs without recompressing the whole photo. One JavaScript file, zero dependencies. Works in Node.js, browsers and Cloudflare Workers.",
+      "mainEntityOfPage": "https://memes.thefilip.com/thefjpeg",
       "url": "https://memes.thefilip.com/thefjpeg",
       "codeRepository": "https://github.com/TheFilipcom4607/memes",
       "programmingLanguage": "JavaScript",
@@ -354,6 +356,10 @@ footer { margin: 60px 0 0; padding: 18px 0 30px; border-top: 1px solid var(--lin
   th, td { padding: 7px 8px; }
 }
 
+@media (max-width: 360px) {
+  nav .logo .thumb { display: none; }
+}
+
 main ul:not(.features) { padding-left: 20px; margin: 0 0 12px; }
 main ul:not(.features) li { margin: 0 0 4px; }
 main ul.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 18px 0 0; }
@@ -416,11 +422,11 @@ button.btn { font: inherit; font-weight: 600; cursor: pointer; }
 
 <main class="wrap article">
   <section class="hero">
-    <h1>thefjpeg: add a watermark or text to a JPEG without re-encoding it</h1>
-    <p class="lead">Draw a watermark, caption, price tag or badge on a JPEG in about a millisecond. Only the few 16×16 blocks under it get re-encoded. The rest of the photo is copied bit for bit, so it keeps its exact quality. One JavaScript file, no dependencies, for Node, Cloudflare Workers and the browser.</p>
+    <h1>Watermark a JPEG in JavaScript with thefjpeg</h1>
+    <p class="lead">Prepare a photo once, then add a different logo, caption or badge to each copy without re-encoding the whole JPEG. thefjpeg is one JavaScript file with no dependencies. It runs in <a href="#nodejs">Node.js</a>, <a href="#browser">browsers</a> and <a href="#cloudflare-workers">Cloudflare Workers</a>.</p>
     <div class="stats">
-      <div><b>1 ms</b><span>to watermark a 1280×1280 photo</span></div>
-      <div><b>2.3%</b><span>of its blocks re-encoded</span></div>
+      <div><b>1 ms</b><span>per stamp on a 1280×1280 photo</span></div>
+      <div><b>2.3%</b><span>of blocks touched</span></div>
       <div><b>0</b><span>dependencies</span></div>
     </div>
     <div class="actions">
@@ -429,8 +435,8 @@ button.btn { font: inherit; font-weight: 600; cursor: pointer; }
       <a class="btn" href="https://github.com/TheFilipcom4607/memes/blob/main/worker/src/thefjpeg.js">View the source</a>
     </div>
     <figure>
-      <img class="card" src="assets/thefjpeg.jpg" width="1200" height="630" alt="Earthrise with '© 2026 yourphotos.com' in the corner, and next to it the same photo darkened except for the blocks under the watermark">
-      <figcaption>Left: a watermark stamped on <a href="https://commons.wikimedia.org/wiki/File:NASA-Apollo8-Dec24-Earthrise.jpg">Earthrise</a> (NASA, public domain). Right: the only part of the file that was re-encoded, 149 of 6,400 blocks. Everything else is the original JPEG data.</figcaption>
+      <img class="card" src="assets/thefjpeg.jpg" fetchpriority="high" width="1200" height="630" alt="Earthrise with '© 2026 yourphotos.com' in the corner, and next to it the same photo darkened except for the blocks under the watermark">
+      <figcaption>Left: a watermark stamped on <a href="https://commons.wikimedia.org/wiki/File:NASA-Apollo8-Dec24-Earthrise.jpg">Earthrise</a> (NASA, public domain). On the right, the watermark covers just 149 of 6,400 blocks. The rest of the photo keeps its original quality.</figcaption>
     </figure>
   </section>
 
@@ -445,17 +451,18 @@ button.btn { font: inherit; font-weight: 600; cursor: pointer; }
     <li><b>Memes</b><span>It started as the engine of this site's <a href="/docs">meme API</a>, which makes every JPEG with it.</span></li>
   </ul>
 
-  <h2>Why it's fast and lossless</h2>
-  <p>A JPEG is stored as 16×16 blocks, packed into one stream of bits. The usual way to draw on one is to decode every block to pixels, draw, and encode every block again: slow, and the whole photo loses a bit of quality each time. thefjpeg reads the image once into a "base", which keeps the original data plus where every block starts. Each stamp then decodes and re-encodes only the blocks under what you draw and copies the rest straight from the base. On the photo above that's about 1 ms per stamp, against 40 ms for decoding and re-encoding the whole thing in the same code. The full story, with diagrams, is in <a href="/how-it-works">how it works</a>.</p>
+  <h2>How does thefjpeg preserve JPEG quality?</h2>
+  <p>For most JPEGs, <code>prepare()</code> stores the original JPEG coefficients in a reusable base. Each call to <code>stamp()</code> blends pixels only in the blocks under the watermark. The rest of the photo keeps its original quality. CMYK files and JPEGs with unusual colour sampling need one full conversion up front.</p>
+  <p>Preparing a 1280×1280 photo takes about 10 ms. On the photo above, each watermark then takes about 1 ms, compared with 40 ms to decode and re-encode the whole photo in the same code. See <a href="/how-it-works">how JPEG patching works</a> for diagrams and benchmarks.</p>
 
-  <h2>Get it</h2>
+  <h2 id="download">Download thefjpeg</h2>
   <p>It's not on npm: it's one file you copy into your project. Download <a href="https://raw.githubusercontent.com/TheFilipcom4607/memes/main/worker/src/thefjpeg.js"><code>thefjpeg.js</code></a> or:</p>
   <div class="code"><div class="bar"><span>Terminal</span></div>
 <pre><code>curl -O https://raw.githubusercontent.com/TheFilipcom4607/memes/main/worker/src/thefjpeg.js</code></pre></div>
   <p>It's an ES module with no imports. I've tested it in Node 24, on Cloudflare Workers and in Chrome. There are no versions: you get the file as it is when you copy it, and fixes land in <a href="https://github.com/TheFilipcom4607/memes">the repo</a>.</p>
 
-  <h2>Examples</h2>
-  <h3>Node: a bar across a photo</h3>
+  <h2 id="examples">JavaScript examples</h2>
+  <h3 id="nodejs">Overlay a translucent bar on a JPEG in Node.js</h3>
   <div class="code"><div class="bar"><span>JavaScript</span></div>
 <pre><code>import { readFileSync, writeFileSync } from 'node:fs';
 import { prepare, stamp } from './thefjpeg.js';
@@ -468,23 +475,26 @@ for (let i = 0; i &lt; w * h; i++) bar.set([0, 0, 0, 128], i * 4);
 
 writeFileSync('out.jpg', stamp(base, bar, 20, 20, w, h));</code></pre></div>
 
-  <h3>Browser: text drawn with a canvas</h3>
+  <h3 id="browser">Add a text watermark in the browser with Canvas</h3>
   <div class="code"><div class="bar"><span>JavaScript</span></div>
 <pre><code>import { prepare, stamp } from './thefjpeg.js';
 
 const bytes = new Uint8Array(await (await fetch('photo.jpg')).arrayBuffer());
 const base = prepare(bytes);
 
-const canvas = new OffscreenCanvas(360, 70), g = canvas.getContext('2d');
+const w = 360, h = 70;
+const g = new OffscreenCanvas(w, h).getContext('2d');
 g.font = 'bold 52px sans-serif';
 g.fillStyle = 'rgba(255, 255, 255, 0.85)';
-g.fillText('SOLD OUT', 8, 56);
-const { data } = g.getImageData(0, 0, 360, 70);
+g.fillText('© Your Studio', 8, 56, w - 16);
+const { data } = g.getImageData(0, 0, w, h);
 
-const jpeg = stamp(base, data, 120, 400, 360, 70);
-img.src = URL.createObjectURL(new Blob([jpeg], { type: 'image/jpeg' }));</code></pre></div>
+const jpeg = stamp(base, data, base.width - w - 16, base.height - h - 16, w, h);
+const img = new Image();
+img.src = URL.createObjectURL(new Blob([jpeg], { type: 'image/jpeg' }));
+document.body.append(img);</code></pre></div>
 
-  <h3>Cloudflare Worker: a badge on every photo</h3>
+  <h3 id="cloudflare-workers">Stamp a badge on each photo in a Cloudflare Worker</h3>
   <div class="code"><div class="bar"><span>JavaScript</span></div>
 <pre><code>import { prepare, stamp } from './thefjpeg.js';
 
@@ -509,7 +519,7 @@ export default {
 };</code></pre></div>
   <p class="muted">In real code, put a size limit on that map, or keep bases in a cache with <code>serializeBase</code>.</p>
 
-  <h2>API</h2>
+  <h2 id="api">thefjpeg API</h2>
   <div class="api">
     <div>
       <h3>prepare(jpegBytes) → base</h3>
@@ -537,7 +547,7 @@ export default {
     </div>
   </div>
 
-  <h2>Good to know</h2>
+  <h2 id="limitations">JPEG formats and limitations</h2>
   <ul>
     <li><b>Metadata isn't kept.</b> The output has no EXIF, ICC profile or orientation tag. Photos straight from a phone may show up rotated; turn them upright before <code>prepare</code>.</li>
     <li><b>The file can grow.</b> The output is a baseline JPEG with Huffman tables that can code anything. A progressive photo can come out noticeably bigger (one went from 93 KB to 128 KB); baseline ones stay about the same.</li>

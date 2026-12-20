@@ -2,32 +2,26 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://memes.thefilip.com/</loc>
-    <lastmod>2026-12-20</lastmod>
     <image:image><image:loc>https://memes.thefilip.com/assets/editor.jpg</image:loc></image:image>
     <image:image><image:loc>https://memes.thefilip.com/assets/example.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://memes.thefilip.com/app</loc>
-    <lastmod>2026-12-20</lastmod>
   </url>
   <url>
     <loc>https://memes.thefilip.com/docs</loc>
-    <lastmod>2026-12-20</lastmod>
   </url>
   <url>
     <loc>https://memes.thefilip.com/how-it-works</loc>
-    <lastmod>2026-12-20</lastmod>
     <image:image><image:loc>https://memes.thefilip.com/assets/how-it-works.jpg</image:loc></image:image>
     <image:image><image:loc>https://memes.thefilip.com/assets/how-it-works.gif</image:loc></image:image>
   </url>
   <url>
     <loc>https://memes.thefilip.com/thefjpeg</loc>
-    <lastmod>2026-12-20</lastmod>
     <image:image><image:loc>https://memes.thefilip.com/assets/thefjpeg.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://memes.thefilip.com/gallery</loc>
-    <lastmod>2026-12-20</lastmod>
     <image:image><image:loc>https://memes.thefilip.com/api/images/this-is-where-i-d-put-my-trophy-if-i-had-one/this_is_where_i_would_put_my_domain_for_this_project/if_i_had_one.jpg</image:loc></image:image>
     <image:image><image:loc>https://memes.thefilip.com/api/images/uno-draw-25-cards/buy_a_custom_domain/ME.jpg</image:loc></image:image>
     <image:image><image:loc>https://memes.thefilip.com/api/images/woman-yelling-at-cat/your_app_is_slop/you_dont_have_to_use_it.jpg</image:loc></image:image>

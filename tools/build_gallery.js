@@ -36,13 +36,49 @@ const items = MEMES.filter((m) => !m.some((s) => EMAIL.test(s))).map((m) => {
 
 const docs = fs.readFileSync(path.join(root, 'docs.html'), 'utf8');
 const navEnd = docs.indexOf('</nav>') + '</nav>'.length;
-const title = 'Meme gallery: memes made with the free meme API';
-const description = `${items.length} example memes made with a free meme API and generator: programming jokes, side projects and classics like Drake, Distracted Boyfriend and This Is Fine. Each one is just a URL.`;
+const title = 'Meme gallery – Programming jokes and classic meme templates';
+const description = `Browse ${items.length} example memes, from Drake to Distracted Boyfriend. Copy an image URL or open the template in the free editor and write your own captions.`;
+const cover = items.find((it) => it.id === 'db') || items[0];
+const image = `${ORIGIN}/${cover.src}`;
 
 let head = docs.slice(0, navEnd)
-  .replace(/<link rel="canonical"[^]*?<meta name="color-scheme"/, '<meta name="color-scheme"')
-  .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)} · memes</title>`)
-  .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(description)}">\n<link rel="canonical" href="${ORIGIN}/gallery">`)
+  .replace(/<title>[^]*?<meta name="color-scheme"/, `<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<meta name="robots" content="max-image-preview:large">
+<link rel="canonical" href="${ORIGIN}/gallery">
+<link rel="describedby" href="/llms.txt">
+<meta property="og:site_name" content="memes by TheFilip">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${ORIGIN}/gallery">
+<meta property="og:type" content="website">
+<meta property="og:image" content="${esc(image)}">
+<meta property="og:image:alt" content="${esc(cover.name)} meme: ${esc(cover.text.map(oneLine).join(' / '))}">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ImageGallery",
+      "url": "${ORIGIN}/gallery",
+      "name": "Meme gallery",
+      "description": "${description}",
+      "image": "${image}",
+      "isPartOf": { "@id": "${ORIGIN}/#site" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "memes", "item": "${ORIGIN}/" },
+        { "@type": "ListItem", "position": 2, "name": "Meme gallery", "item": "${ORIGIN}/gallery" }
+      ]
+    }
+  ]
+}
+</script>
+<meta name="color-scheme"`)
+  .replace(/<link [^>]+href="https:\/\/fonts\.[^>]+>\n/g, '')
   .replace('<a href="/docs" class="on">API</a>', '<a href="/docs">API</a>')
   .replace('</style>\n</head>', `
 /* gallery page (built by tools/build_gallery.js) */
@@ -62,7 +98,7 @@ const cards = items.map((it, i) => {
   return `    <li>
       <a href="${esc(it.src)}" target="_blank"><img src="${esc(it.src)}" alt="${esc(alt)}"${i < 6 ? '' : ' loading="lazy"'}></a>
       <p class="t">${it.text.filter((s) => s.trim()).map((s) => esc(oneLine(s))).join(' / ')}</p>
-      <p class="m">${esc(it.name)} · <a href="app.html#${esc(it.id)}">make your own</a>${p ? ` · <a href="${esc(p.url)}" target="_blank">${esc(p.name)}</a>, ${esc(p.what)}` : ''}</p>
+      <p class="m">${esc(it.name)} · <a href="/app#${esc(it.id)}">make your own</a>${p ? ` · <a href="${esc(p.url)}" target="_blank">${esc(p.name)}</a>, ${esc(p.what)}` : ''}</p>
     </li>`;
 }).join('\n');
 
@@ -71,7 +107,7 @@ const html = `${head}
 <main class="wrap wide">
   <section class="hero">
     <h1>Meme gallery</h1>
-    <p>Every meme here is a link to the <a href="docs.html">meme API</a>: the template and the text are in the URL, and the image is drawn when you open it. Click one to get its link, or make your own in the <a href="app.html">editor</a>. No watermark, no account.</p>
+    <p>Browse ${items.length} memes made with the <a href="/docs">meme API</a>. Click a meme for its image URL, or choose “make your own” to open the same template in the <a href="/app">editor</a> and add your captions.</p>
   </section>
 
   <ul class="memes">
@@ -80,7 +116,7 @@ ${cards}
 
   <footer>
     <div>Like it? <a href="https://github.com/TheFilipcom4607/memes" target="_blank" rel="noopener">Star it on GitHub ⭐</a>, it helps other people find it.</div>
-    <a href="./">Home</a> · <a href="app.html">Editor</a> · <a href="docs.html">API docs</a> ·
+    <a href="./">Home</a> · <a href="/app">Editor</a> · <a href="/docs">API docs</a> · <a href="/thefjpeg">thefjpeg</a> ·
     Templates from <a href="https://github.com/jacebrowning/memegen">memegen</a> and <a href="https://imgflip.com/memetemplates">imgflip</a>.
   </footer>
 </main>
@@ -92,11 +128,9 @@ fs.writeFileSync(path.join(root, 'gallery.html'), html);
 
 /* ------------------------------------------------------------- sitemap.xml */
 
-const today = new Date().toISOString().slice(0, 10);
 const xml = (s) => esc(s).replace(/'/g, '&apos;');
 const url = (loc, images = []) => `  <url>
     <loc>${xml(ORIGIN + loc)}</loc>
-    <lastmod>${today}</lastmod>
 ${images.map((src) => `    <image:image><image:loc>${xml(`${ORIGIN}/${src}`)}</image:loc></image:image>\n`).join('')}  </url>`;
 
 fs.writeFileSync(path.join(root, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
@@ -105,9 +139,11 @@ ${[
   url('/', ['assets/editor.jpg', 'assets/example.jpg']),
   url('/app'),
   url('/docs'),
+  url('/how-it-works', ['assets/how-it-works.jpg', 'assets/how-it-works.gif']),
+  url('/thefjpeg', ['assets/thefjpeg.jpg']),
   url('/gallery', items.map((it) => it.src)),
 ].join('\n')}
 </urlset>
 `);
 
-console.log(`gallery.html: ${items.length} memes; sitemap.xml: ${items.length + 2} images`);
+console.log(`gallery.html: ${items.length} memes; sitemap.xml: ${items.length + 5} images`);

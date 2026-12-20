@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meme API – free meme maker API, no key, JPG/GIF · TheFilip</title>
-<meta name="description" content="Free meme maker API by TheFilip: put a template and your text in a URL, get an image back. No API key, open CORS, JPG and GIF, 1,400+ templates, cached at the edge.">
+<title>Free meme API docs – Generate JPGs and GIFs without a key</title>
+<meta name="description" content="Turn a URL into a meme with 1,400+ templates or a custom image. Try the playground and copy examples for JavaScript, Python, curl, HTML and Markdown.">
+<meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="https://memes.thefilip.com/docs">
 <link rel="alternate" type="text/markdown" href="/docs.md" title="API docs as Markdown">
 <link rel="describedby" href="/llms.txt">
 <meta property="og:site_name" content="memes by TheFilip">
-<meta property="og:title" content="Meme API – free meme maker API, no key, JPG/GIF">
-<meta property="og:description" content="Put a template and your text in a URL, get an image back. No API key, open CORS, JPG and GIF, 1,400+ templates, cached at the edge.">
+<meta property="og:title" content="Free meme API docs – Generate JPGs and GIFs without a key">
+<meta property="og:description" content="Turn a URL into a meme with 1,400+ templates or a custom image. Try the playground and copy examples for JavaScript, Python, curl, HTML and Markdown.">
 <meta property="og:url" content="https://memes.thefilip.com/docs">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday.jpg">
@@ -18,8 +19,8 @@
 <meta property="og:image:height" content="1200">
 <meta property="og:image:alt" content="A Drake meme made by the URL API">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Meme API – free meme maker API, no key, JPG/GIF">
-<meta name="twitter:description" content="Put a template and your text in a URL, get an image back. No API key, open CORS, edge-cached.">
+<meta name="twitter:title" content="Free meme API docs – Generate JPGs and GIFs without a key">
+<meta name="twitter:description" content="Turn a URL into a meme with 1,400+ templates or a custom image. Try the playground and copy examples for JavaScript, Python, curl, HTML and Markdown.">
 <meta name="twitter:image" content="https://memes.thefilip.com/api/images/drake/writing_tests/shipping_on_friday.jpg">
 <script type="application/ld+json">
 {
@@ -32,15 +33,20 @@
       "url": "https://thefilip.com/"
     },
     {
-      "@type": "WebApplication",
-      "@id": "https://memes.thefilip.com/docs/#api",
-      "url": "https://memes.thefilip.com/docs",
+      "@type": "WebAPI",
+      "@id": "https://memes.thefilip.com/docs#api",
+      "url": "https://memes.thefilip.com/api",
+      "documentation": "https://memes.thefilip.com/docs",
       "name": "Meme API",
-      "applicationCategory": "DeveloperApplication",
-      "operatingSystem": "Any",
-      "description": "Free meme maker API: put a template and your text in a URL, get an image back. No API key, open CORS.",
-      "featureList": ["No API key", "Open CORS", "JPG and animated GIF output", "1,400+ templates", "Custom background images", "Edge-cached"],
+      "description": "Generate JPG and animated GIF memes from a URL with no API key. Use a template or your own background image.",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "provider": { "@id": "https://thefilip.com/#person" }
+    },
+    {
+      "@type": "APIReference",
+      "url": "https://memes.thefilip.com/docs",
+      "headline": "Meme API documentation",
+      "about": { "@id": "https://memes.thefilip.com/docs#api" },
       "author": { "@id": "https://thefilip.com/#person" }
     },
     {
@@ -359,6 +365,10 @@ footer { margin: 60px 0 0; padding: 18px 0 30px; border-top: 1px solid var(--lin
   th, td { padding: 7px 8px; }
 }
 
+@media (max-width: 360px) {
+  nav .logo .thumb { display: none; }
+}
+
 main ul:not(.features) { padding-left: 20px; margin: 0 0 12px; }
 main ul:not(.features) li { margin: 0 0 4px; }
 main ul.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 18px 0 0; }
@@ -410,7 +420,7 @@ main ul.chips li { margin: 0; font-size: 13px; padding: 3px 10px; border: 1px so
 
 <main>
   <section class="hero">
-    <h1>Meme API</h1>
+    <h1>Meme API documentation</h1>
     <p>Put a template and your text in a URL and get an image back. Use it anywhere an image link works: Discord, Slack, GitHub READMEs, bots, your own site. A spiritual successor to <a href="https://github.com/jacebrowning/memegen">memegen</a>, the original memes-from-a-URL API.</p>
     <ul class="chips">
       <li>No API key</li><li>Open CORS</li><li>JPG and GIF</li><li>1,400+ templates</li><li>Cached at the edge</li>
@@ -429,7 +439,7 @@ main ul.chips li { margin: 0; font-size: 13px; padding: 3px 10px; border: 1px so
       <p class="muted">Swap the template or the text and you have a new meme. Find templates in the <a href="/app">editor</a> or with <a href="#templates"><code>/api/templates</code></a>.</p>
     </div>
     <div>
-      <a class="pic" href="api/images/drake/writing_tests/shipping_on_friday.jpg" target="_blank"><img width="1200" height="1200" alt="Drake meme: writing tests / shipping on friday"></a>
+      <a class="pic" href="api/images/drake/writing_tests/shipping_on_friday.jpg" target="_blank"><img loading="lazy" src="api/images/drake/writing_tests/shipping_on_friday.jpg" width="1200" height="1200" alt="Drake meme: writing tests / shipping on friday"></a>
       <a class="ad" target="_blank" hidden></a>
     </div>
   </div>
@@ -506,14 +516,14 @@ url = <span class="ts">"<span class="origin">https://memes.thefilip.com</span>/a
 
   <h2 id="examples">Examples</h2>
   <div class="gallery">
-    <a href="api/images/drake/writing_tests/shipping_on_friday.jpg" target="_blank"><img loading="lazy" src="api/images/drake/writing_tests/shipping_on_friday.jpg" alt=""><code>drake/<wbr>writing_tests/<wbr>shipping_on_friday.jpg</code></a>
-    <a href="api/images/db/a_new_framework/me/the_project_i_started_yesterday.jpg" target="_blank"><img loading="lazy" src="api/images/db/a_new_framework/me/the_project_i_started_yesterday.jpg" alt=""><code>db/<wbr>a_new_framework/<wbr>me/<wbr>the_project_i_started_yesterday.jpg</code></a>
-    <a href="api/images/pigeon/me/a_bug/is_this_a_feature~q.jpg" target="_blank"><img loading="lazy" src="api/images/pigeon/me/a_bug/is_this_a_feature~q.jpg" alt=""><code>pigeon/<wbr>me/<wbr>a_bug/<wbr>is_this_a_feature~q.jpg</code></a>
-    <a href="api/images/fine/_/this_is_fine.gif" target="_blank"><img loading="lazy" src="api/images/fine/_/this_is_fine.gif" alt=""><code>fine/<wbr>_/<wbr>this_is_fine.gif</code></a>
-    <a href="api/images/cmm/the_api_is_fast_now.jpg?color=yellow" target="_blank"><img loading="lazy" src="api/images/cmm/the_api_is_fast_now.jpg?color=yellow" alt=""><code>cmm/<wbr>the_api_is_fast_now.jpg<wbr>?color=yellow</code></a>
-    <a href="api/images/gru/make_a_meme_api/write_the_docs/nobody_reads_the_docs/nobody_reads_the_docs.jpg?font=arial&amp;case=none" target="_blank"><img loading="lazy" src="api/images/gru/make_a_meme_api/write_the_docs/nobody_reads_the_docs/nobody_reads_the_docs.jpg?font=arial&amp;case=none" alt=""><code>gru/<wbr>make_a_meme_api/<wbr>write_the_docs/<wbr>nobody_reads_the_docs/<wbr>nobody_reads_the_docs.jpg<wbr>?font=arial<wbr>&amp;case=none</code></a>
+    <a href="api/images/drake/writing_tests/shipping_on_friday.jpg" target="_blank"><img loading="lazy" src="api/images/drake/writing_tests/shipping_on_friday.jpg" alt="Drake prefers shipping on Friday to writing tests"><code>drake/<wbr>writing_tests/<wbr>shipping_on_friday.jpg</code></a>
+    <a href="api/images/db/a_new_framework/me/the_project_i_started_yesterday.jpg" target="_blank"><img loading="lazy" src="api/images/db/a_new_framework/me/the_project_i_started_yesterday.jpg" alt="Distracted Boyfriend notices a new framework and ignores yesterday’s project"><code>db/<wbr>a_new_framework/<wbr>me/<wbr>the_project_i_started_yesterday.jpg</code></a>
+    <a href="api/images/pigeon/me/a_bug/is_this_a_feature~q.jpg" target="_blank"><img loading="lazy" src="api/images/pigeon/me/a_bug/is_this_a_feature~q.jpg" alt="Is This a Pigeon? A developer mistakes a bug for a feature"><code>pigeon/<wbr>me/<wbr>a_bug/<wbr>is_this_a_feature~q.jpg</code></a>
+    <a href="api/images/fine/_/this_is_fine.gif" target="_blank"><img loading="lazy" src="api/images/fine/_/this_is_fine.gif" alt="This Is Fine dog in a burning room"><code>fine/<wbr>_/<wbr>this_is_fine.gif</code></a>
+    <a href="api/images/cmm/the_api_is_fast_now.jpg?color=yellow" target="_blank"><img loading="lazy" src="api/images/cmm/the_api_is_fast_now.jpg?color=yellow" alt="Change My Mind sign reading “The API is fast now”"><code>cmm/<wbr>the_api_is_fast_now.jpg<wbr>?color=yellow</code></a>
+    <a href="api/images/gru/make_a_meme_api/write_the_docs/nobody_reads_the_docs/nobody_reads_the_docs.jpg?font=arial&amp;case=none" target="_blank"><img loading="lazy" src="api/images/gru/make_a_meme_api/write_the_docs/nobody_reads_the_docs/nobody_reads_the_docs.jpg?font=arial&amp;case=none" alt="Gru plans a meme API and realises nobody reads the docs"><code>gru/<wbr>make_a_meme_api/<wbr>write_the_docs/<wbr>nobody_reads_the_docs/<wbr>nobody_reads_the_docs.jpg<wbr>?font=arial<wbr>&amp;case=none</code></a>
   </div>
-  <p><a href="gallery.html">See all the example memes in the gallery →</a></p>
+  <p><a href="/gallery">See all the example memes in the gallery →</a></p>
 
   <div class="part">Reference</div>
 
