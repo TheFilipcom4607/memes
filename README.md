@@ -10,7 +10,7 @@ If it's useful to you, a ⭐ on this repo helps other people find it.
 
 ## The API
 
-Once a template is ready, a new JPEG typically takes 2–10 ms of CPU time. Cloudflare caches the result at the edge for up to 30 days. CORS is open. It's a spiritual successor to [memegen](https://github.com/jacebrowning/memegen): the same memes-from-a-URL idea, grown into a full editor with animated GIFs and your own background images.
+Once a template is ready, a new JPEG typically takes 2–10 ms of CPU time, because only the blocks under the text get re-encoded ([how it works](https://memes.thefilip.com/how-it-works)). Cloudflare caches the result at the edge for up to 30 days. CORS is open. It's a spiritual successor to [memegen](https://github.com/jacebrowning/memegen): the same memes-from-a-URL idea, grown into a full editor with animated GIFs and your own background images.
 
 ```
 https://memes.thefilip.com/api/images/drake/writing_docs/reading_the_readme.jpg

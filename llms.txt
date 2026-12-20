@@ -7,6 +7,8 @@
 - [API docs (Markdown)](https://memes.thefilip.com/docs.md)
 - [API index (JSON)](https://memes.thefilip.com/api)
 - [Example gallery](https://memes.thefilip.com/gallery)
+- [How the API renders a JPEG (human-readable)](https://memes.thefilip.com/how-it-works): only the JPEG blocks under the text are re-encoded.
+- [How the API renders a JPEG (Markdown)](https://memes.thefilip.com/how-it-works.md)
 - [TheFilip](https://thefilip.com) is the creator.
 - [GitHub](https://github.com/TheFilipcom4607/memes)
 - [Template list](https://memes.thefilip.com/api/templates)

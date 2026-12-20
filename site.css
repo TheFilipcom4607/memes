@@ -285,6 +285,8 @@ footer { margin: 60px 0 0; padding: 18px 0 30px; border-top: 1px solid var(--lin
   h1 { font-size: 28px; }
   .hero { padding-top: 36px; }
   nav .wrap { gap: 10px; }
+  nav a { white-space: nowrap; }
+  nav a.gh { font-size: 0; gap: 0; padding: 0 7px; }
   .features { grid-template-columns: 1fr; }
   .example, .builder, .hello { grid-template-columns: 1fr; }
   .hello img { max-width: 260px; }

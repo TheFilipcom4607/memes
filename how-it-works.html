@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the meme API makes a JPEG in about a millisecond · memes</title>
+<meta name="description" content="The meme API never decodes the whole picture. It re-codes only the 16x16 JPEG blocks under the text and copies every other block as raw bits. How that works, with real numbers.">
+<link rel="canonical" href="https://memes.thefilip.com/how-it-works">
+<link rel="alternate" type="text/markdown" href="/how-it-works.md" title="This page as Markdown">
+<link rel="describedby" href="/llms.txt">
+<meta property="og:site_name" content="memes by TheFilip">
+<meta property="og:title" content="How the meme API makes a JPEG in about a millisecond">
+<meta property="og:description" content="It re-codes only the JPEG blocks under the text and copies every other block as raw bits.">
+<meta property="og:url" content="https://memes.thefilip.com/how-it-works">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://memes.thefilip.com/assets/how-it-works.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="1200">
+<meta property="og:image:alt" content="A Drake meme with only the blocks under the text highlighted">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://thefilip.com/#person",
+      "name": "TheFilip",
+      "url": "https://thefilip.com/"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://memes.thefilip.com/how-it-works#article",
+      "url": "https://memes.thefilip.com/how-it-works",
+      "headline": "How the API makes a JPEG in about a millisecond",
+      "description": "The meme API re-encodes only the JPEG blocks under the text and copies every other block as raw bits.",
+      "image": "https://memes.thefilip.com/assets/how-it-works.jpg",
+      "datePublished": "2026-12-20",
+      "author": { "@id": "https://thefilip.com/#person" },
+      "about": { "@id": "https://memes.thefilip.com/docs/#api" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "memes", "item": "https://memes.thefilip.com/" },
+        { "@type": "ListItem", "position": 2, "name": "How it works", "item": "https://memes.thefilip.com/how-it-works" }
+      ]
+    }
+  ]
+}
+</script>
+<meta name="color-scheme" content="dark">
+<style>html{background:#111214}</style>
+<link rel="icon" type="image/png" href="favicon.png">
+<!-- styles inlined from site.css; edit that file and re-inline here -->
+<style>
+/* homepage + docs */
+:root {
+  --bg: #111214;
+  --panel: #17181b;
+  --line: #26282d;
+  --input: #0e0f11;
+  --text: #e4e5e7;
+  --muted: #8a8e96;
+  --accent: #4a8cff;
+  --accent-h: #5e9aff;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--accent); text-decoration: none; }
+p a, li a, footer a { text-decoration: underline; text-underline-offset: 2px; }
+a:hover { text-decoration: underline; }
+.muted { color: var(--muted); }
+
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+
+nav {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+nav .wrap { display: flex; align-items: center; gap: 18px; height: 50px; }
+nav .logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; line-height: 1.1; color: var(--text); margin-right: auto; }
+nav .logo small { display: block; font-size: 10.5px; font-weight: 500; line-height: 1.3; color: var(--muted); }
+nav .logo .thumb { font-size: 20px; line-height: 1; }
+nav a { color: var(--muted); }
+nav a:hover, nav a.on { color: var(--text); text-decoration: none; }
+nav a.gh {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px;
+  border: 1px solid #30333a; border-radius: 6px; background: #222429; color: var(--text); font-size: 13.5px; font-weight: 600;
+}
+nav a.gh:hover { background: #2b2e34; }
+nav a.gh svg { width: 16px; height: 16px; fill: currentColor; }
+
+h1 { font-size: 34px; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
+h2 { font-size: 20px; margin: 44px 0 12px; }
+h3 { font-size: 16px; margin: 28px 0 8px; }
+p { margin: 0 0 12px; }
+
+.hero { padding: 56px 0 8px; }
+.hero p { font-size: 17px; color: #c3c5ca; max-width: 620px; }
+.actions { display: flex; gap: 10px; margin: 22px 0 0; flex-wrap: wrap; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 6px;
+  border: 1px solid #30333a;
+  background: #222429;
+  color: var(--text);
+  font-weight: 600;
+}
+.btn:hover { background: #2b2e34; text-decoration: none; }
+.btn.primary { background: #2e6fde; border-color: #2e6fde; color: #fff; }
+.btn.primary:hover { background: #2a63c8; }
+
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 36px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.features li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.features b { display: block; }
+.features span { color: var(--muted); font-size: 14px; }
+
+code, pre, kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13.5px;
+}
+code { background: var(--input); border: 1px solid #23262b; border-radius: 4px; padding: 1px 5px; }
+pre {
+  background: var(--input);
+  border: 1px solid #23262b;
+  border-radius: 6px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+pre code { background: none; border: 0; padding: 0; }
+
+.example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 18px;
+  align-items: start;
+}
+.example pre { white-space: pre-wrap; word-break: break-all; }
+.example img { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); background: var(--input); }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 14px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+th, td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--panel); color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+
+.note {
+  border: 1px solid #3a3320;
+  background: #1d1a12;
+  color: #e6d7a8;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin: 18px 0;
+  font-size: 14px;
+}
+
+/* docs URL builder */
+.builder {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 18px;
+}
+.builder label { display: block; font-size: 12.5px; color: var(--muted); margin: 0 0 3px; }
+.builder .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.builder .row.three { grid-template-columns: 1fr 1fr 1fr; }
+.builder input, .builder select {
+  width: 100%;
+  height: 34px;
+  background: var(--input);
+  border: 1px solid #2b2e33;
+  border-radius: 5px;
+  color: var(--text);
+  padding: 0 9px;
+  font: inherit;
+  font-size: 14px;
+}
+.builder input:focus, .builder select:focus { outline: none; border-color: var(--accent); }
+.builder .url { display: flex; gap: 8px; margin-top: 4px; }
+.builder .url input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+.builder .url button {
+  height: 34px; padding: 0 12px; border-radius: 5px; border: 1px solid var(--accent);
+  background: var(--accent); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.builder .preview { position: relative; display: grid; place-items: center; min-height: 200px; background: var(--input); border-radius: 6px; border: 1px solid var(--line); padding: 8px; }
+.builder .preview canvas, .builder .preview img { grid-area: 1 / 1; max-width: 100%; max-height: 340px; display: block; }
+.builder .preview [hidden] { display: none; }
+.builder .preview .state {
+  position: absolute; left: 8px; bottom: 8px; font-size: 11.5px; color: var(--muted);
+  background: rgba(14, 15, 17, .85); border-radius: 4px; padding: 1px 7px;
+}
+
+/* docs page */
+.wrap.wide { max-width: 1140px; }
+.docs { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 44px; }
+.docs main { max-width: 860px; min-width: 0; }
+.side {
+  position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto;
+  display: flex; flex-direction: column; padding: 40px 0 20px; font-size: 14px;
+}
+.side a { color: var(--muted); padding: 4px 10px; border-radius: 5px; }
+.side a:hover { color: var(--text); text-decoration: none; }
+.side a.on { color: var(--text); background: var(--panel); }
+.side b { margin: 16px 10px 4px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: #6a6e76; }
+
+.docs h2 { font-size: 22px; letter-spacing: -0.01em; margin: 60px 0 14px; scroll-margin-top: 24px; }
+.docs main p { color: #c9cbd0; }
+.docs main p.muted { color: var(--muted); }
+.docs .part {
+  margin: 80px 0 0; padding-top: 22px; border-top: 1px solid var(--line);
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+}
+.docs .part + h2 { margin-top: 14px; }
+
+/* inline code: a soft tint instead of a bordered box */
+.docs main code { background: rgba(255, 255, 255, .07); border: 0; border-radius: 4px; padding: 1px 5px; font-size: .88em; color: #e6e7ea; }
+.docs pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+
+/* code blocks with a title bar (tabs or a label) and a Copy button */
+.code { border: 1px solid #24262b; border-radius: 8px; overflow: hidden; background: #0c0d0f; margin: 0 0 16px; }
+.code .bar {
+  display: flex; align-items: center; min-height: 38px; padding: 0 4px;
+  background: #141518; border-bottom: 1px solid #24262b; overflow-x: auto; scrollbar-width: none;
+}
+.code .bar > span { padding: 0 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.code .bar > .status { padding: 0; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: #7ee787; }
+.code .bar button {
+  flex: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
+  font: inherit; font-size: 13px; padding: 9px 10px 7px; cursor: pointer;
+}
+.code .bar button:hover { color: var(--text); }
+.code .bar button.on { color: var(--text); border-bottom-color: var(--accent); }
+.code .bar .copy { position: sticky; right: 0; margin-left: auto; background: #141518; border: 0; font-size: 12.5px; }
+.docs .code pre { border: 0; border-radius: 0; margin: 0; background: none; padding: 14px 16px; font-size: 13px; line-height: 1.6; }
+.tk { color: #ff7b72; }
+.ts { color: #a5d6ff; }
+.ta, .tn { color: #79c0ff; }
+.tg { color: #7ee787; }
+.tc { color: #7d8590; }
+
+/* the quick start link */
+.hello { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 24px; align-items: start; margin-bottom: 20px; }
+.hello img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: var(--input); }
+.hello .ad { display: block; margin-top: 8px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.hello .ad b { color: var(--text); font-weight: 600; }
+.hello .ad:hover { text-decoration: none; color: var(--text); }
+.hello .ad[hidden] { display: none; }
+.docs pre.url {
+  position: relative; font-size: 14.5px; white-space: pre-wrap; overflow-wrap: anywhere;
+  padding: 14px 72px 14px 16px; border-radius: 8px; background: #0c0d0f; border-color: #24262b;
+}
+pre.url b { color: #ffd479; font-weight: 600; }
+pre.url .copy {
+  position: absolute; top: 10px; right: 10px; opacity: 0; cursor: pointer;
+  font: 12px system-ui, sans-serif; color: var(--text); background: #25282e; border: 1px solid #34373e; border-radius: 4px; padding: 2px 8px;
+}
+pre.url:hover .copy, pre.url .copy:focus { opacity: 1; }
+.code .bar .copy { color: var(--muted); cursor: pointer; padding: 9px 10px 7px; }
+.code .bar .copy:hover { color: var(--text); }
+
+/* endpoints: method badge, path, what it does */
+.endpoints { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin: 0 0 16px; }
+.endpoints > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 14px; }
+.endpoints > div + div { border-top: 1px solid var(--line); }
+.docs .endpoints code { background: none; padding: 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.endpoints > div > span:last-child:not(.method) { margin-left: auto; color: var(--muted); font-size: 13.5px; }
+.method {
+  font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .03em;
+  padding: 4px 7px; border-radius: 4px; color: #7ee787; background: rgba(46, 160, 67, .15);
+}
+.method.post { color: #79c0ff; background: rgba(56, 139, 253, .15); }
+
+/* parameter lists */
+.params { border-top: 1px solid var(--line); margin: 0 0 16px; }
+.params > div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.params .name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-weight: 600; }
+.docs .params .name > code { background: none; padding: 0; font-size: 14px; font-weight: 600; }
+.params .name > span { font-weight: 400; font-size: 13px; color: var(--muted); }
+.docs .params p { margin: 4px 0 0; font-size: 14.5px; }
+
+/* tables: hairlines only */
+.docs table { border: 0; border-radius: 0; border-top: 1px solid var(--line); }
+.docs th { background: none; }
+.docs tr:last-child td { border-bottom: 1px solid var(--line); }
+.docs td:first-child { width: 1%; }
+
+.gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.gallery a {
+  display: flex; flex-direction: column; gap: 8px; padding: 8px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+}
+.gallery a:hover { border-color: #3a3e46; text-decoration: none; }
+.gallery img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--input); border-radius: 5px; }
+.docs .gallery code { background: none; padding: 0; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+table.escapes td:first-child, table.escapes td:nth-child(3) { width: 1%; }
+
+footer { margin: 60px 0 0; padding: 18px 0 30px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
+
+@media (max-width: 700px) {
+  h1 { font-size: 28px; }
+  .hero { padding-top: 36px; }
+  nav .wrap { gap: 10px; }
+  nav a { white-space: nowrap; }
+  nav a.gh { font-size: 0; gap: 0; padding: 0 7px; }
+  .features { grid-template-columns: 1fr; }
+  .example, .builder, .hello { grid-template-columns: 1fr; }
+  .hello img { max-width: 260px; }
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .builder .row.three { grid-template-columns: 1fr 1fr; }
+  td:first-child { white-space: normal; }
+  th, td { padding: 7px 8px; }
+}
+
+main ul:not(.features) { padding-left: 20px; margin: 0 0 12px; }
+main ul:not(.features) li { margin: 0 0 4px; }
+main ul.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 18px 0 0; }
+main ul.chips li { margin: 0; font-size: 13px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: #c3c5ca; }
+
+@media (max-width: 900px) {
+  .docs { display: block; }
+  /* the sidebar becomes a bar that scrolls sideways and sticks to the top */
+  .side {
+    flex-direction: row; gap: 2px; z-index: 5; max-height: none; overflow-x: auto; scrollbar-width: none;
+    margin: 0 -20px; padding: 8px 20px; background: var(--bg); border-bottom: 1px solid var(--line);
+  }
+  .side b { display: none; }
+  .side a { flex: none; white-space: nowrap; }
+  .docs h2 { scroll-margin-top: 64px; }
+  .endpoints > div > span:last-child:not(.method) { margin-left: 0; flex-basis: 100%; }
+  .docs pre.url { padding-right: 16px; }
+}
+</style>
+<style>
+/* this page only */
+.article { max-width: 720px; }
+.article p, .article li { color: #c9cbd0; }
+.article figure { margin: 24px 0; }
+.article figure img { display: block; width: 100%; max-width: 600px; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.article figcaption { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+.stream { display: flex; height: 34px; gap: 2px; margin: 20px 0 8px; }
+.stream span { flex: 1; border-radius: 3px; background: #2a2c31; }
+.stream .re { flex: .6; background: #4a8cff; }
+.stream .dc { flex: .25; background: #d9a441; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 20px; font-size: 13.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.article td:last-child { white-space: nowrap; text-align: right; }
+.article td:first-child { white-space: normal; }
+.hero.split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+.hero.split figure { margin: 6px 0 0; }
+.hero.split figure img { max-width: 100%; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 22px 0 0; }
+.stats div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.stats b { display: block; font-size: 24px; line-height: 1.2; color: var(--text); }
+.stats span { display: block; font-size: 12.5px; line-height: 1.35; color: var(--muted); margin-top: 2px; }
+@media (max-width: 700px) {
+  .hero.split { grid-template-columns: 1fr; }
+  .hero.split figure img { max-width: 360px; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap wide">
+    <a class="logo" href="./"><span>memes<small>by thefilip</small></span><span class="thumb" aria-hidden="true">👍</span></a>
+    <a href="/app">Editor</a>
+    <a href="/docs">API</a>
+    <a href="/how-it-works" class="on">How it works</a>
+    <a class="gh" href="https://github.com/TheFilipcom4607/memes" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+  </div>
+</nav>
+
+<main class="wrap article">
+  <section class="hero split">
+    <div>
+      <h1>How the API makes a JPEG in about a millisecond</h1>
+      <p>Short version: it never decodes the whole picture. Only the blocks under the text get decoded, drawn on and encoded again. Everything else gets copied as raw bits.</p>
+      <div class="stats">
+        <div><b>1.3 ms</b><span>to patch a meme</span></div>
+        <div><b>4.9%</b><span>of blocks re-encoded</span></div>
+        <div><b>0</b><span>pixels changed elsewhere</span></div>
+      </div>
+    </div>
+    <figure>
+      <img src="assets/how-it-works.gif" width="600" height="600" alt="A red line sweeps down a blank Drake template; only the small blocks under the captions light up blue and turn into text">
+      <figcaption>The red line walks through the file. Blocks it passes are copied as they are; only the blue ones get re-encoded.</figcaption>
+    </figure>
+  </section>
+
+  <h2>The normal way is mostly wasted work</h2>
+  <p>A meme is a template image plus a bit of text. The obvious way to make one is to decode the template into pixels, draw the text, then encode every pixel back into a JPEG. That's what pretty much every meme generator does, mine included at first.</p>
+  <p>The problem is that the text covers maybe 5% of the picture. The other 95% gets decoded and encoded for nothing, and it even comes out slightly worse each time, because JPEG is lossy. On a 1200×1200 Drake template, that round trip takes 44 ms in my code, while drawing the text takes under 1 ms.</p>
+
+  <h2>A JPEG in thirty seconds</h2>
+  <p>A JPEG cuts the picture into small squares: 8×8 blocks, grouped into MCUs (minimum coded units). With the usual colour subsampling an MCU covers 16×16 pixels. Each block is stored as 64 numbers that describe its frequencies (DCT coefficients), Huffman coded and packed one after another into a single stream of bits.</p>
+  <p>Two things make it hard to touch just one part of that stream:</p>
+  <ul>
+    <li>The codes have different lengths and don't line up with bytes, so you can't jump to MCU 2,000 without decoding the 1,999 before it.</li>
+    <li>The first number of each block (its average brightness, called DC) is stored as the difference from the previous block. Change one block and the next one is wrong.</li>
+  </ul>
+
+  <h2>Step 1, once per template: the base</h2>
+  <p>The first time a template is used, the API decodes it, but only as far as the DCT coefficients, never to pixels, so nothing is lost. Then it writes those coefficients back out as one plain scan and keeps two small lists next to it: where each MCU starts in the stream (to the bit), and the DC values it starts from. It also uses Huffman tables that have a code for every possible value, so any new block can be written into the stream later.</p>
+  <p>That's the "base". For the Drake template it's about 158 KB, and it gets cached in memory and in Cloudflare's cache, so it's rarely rebuilt.</p>
+
+  <h2>Step 2, every request: patch it</h2>
+  <p>The text is drawn into a grid of 16×16 cells, and only cells with something in them are kept. Then the API walks through the MCUs in order:</p>
+  <ul>
+    <li><b>No text on it:</b> copy its bits from the base. Long runs of these are copied in one go.</li>
+    <li><b>Text on it:</b> decode just that MCU, turn it into pixels, blend the text in, convert back and quantize with the template's own tables, then write it.</li>
+    <li><b>Right after a changed MCU:</b> its pixels are the same, but its DC difference isn't, so it's re-coded with the right difference. Nothing else about it changes.</li>
+  </ul>
+  <div class="stream" aria-hidden="true"><span></span><span></span><span></span><span></span><span class="re"></span><span class="re"></span><span class="dc"></span><span></span><span></span><span></span><span></span><span></span><span class="re"></span><span class="dc"></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="legend"><span><i style="background:#2a2c31"></i>copied as bits</span><span><i style="background:#4a8cff"></i>decoded, drawn on, written again</span><span><i style="background:#d9a441"></i>only its DC difference re-written</span></div>
+  <p>Then it adds the JPEG header and the byte stuffing JPEG needs (every <code>FF</code> byte gets a <code>00</code> after it), and that's the file.</p>
+
+  <figure>
+    <img src="assets/how-it-works.jpg" width="1200" height="1200" alt="A Drake meme reading 'writing tests' and 'shipping on friday', darkened except for blue 16 by 16 blocks under the letters">
+    <figcaption>The only parts of this meme that were decoded and encoded: 278 of 5,625 MCUs (4.9%). Everything dark was copied as bits.</figcaption>
+  </figure>
+
+  <h2>Numbers</h2>
+  <p>The Drake template (1200×1200, progressive JPEG) with “writing tests / shipping on friday”, measured on my laptop (Apple M4, Node 24), median of many runs:</p>
+  <table>
+    <tr><th>Step</th><th>How often</th><th>Time</th></tr>
+    <tr><td>Decode the template to DCT coefficients</td><td>once</td><td>5.1 ms</td></tr>
+    <tr><td>Build the base</td><td>once</td><td>7.0 ms</td></tr>
+    <tr><td>Draw the text into cells</td><td>per meme</td><td>0.5 ms</td></tr>
+    <tr><td>Patch: write 278 MCUs, copy the other 5,347</td><td>per meme</td><td>1.3 ms</td></tr>
+    <tr><td>For comparison: decode every pixel, encode every pixel (same code)</td><td>per meme</td><td>44 ms</td></tr>
+  </table>
+  <p>On Cloudflare, counting everything else a request does (reading the URL, laying out the text), a new JPEG typically takes 2–10 ms of CPU time. After that, the finished image is served from Cloudflare's cache.</p>
+
+  <h2>Side effects</h2>
+  <p>Everything outside the text is <b>exactly</b> the original image: those MCUs keep the template's own data, untouched. I decoded both and compared the 1.37 million pixels outside the changed MCUs, and none differ. Making a meme of a meme of a meme doesn't make it any blurrier, because nothing gets re-compressed.</p>
+  <p>The catch is size. The output is a plain baseline JPEG, and its Huffman tables have a code for every value instead of only the ones the picture needs. For Drake the file goes from 93 KB to 128 KB. For a template that wasn't progressive to begin with (Daily Struggle, 600×896), it stays about the same: 152 KB to 151 KB.</p>
+
+  <h2>When it can't do this</h2>
+  <p>PNG and GIF templates, resized output (<code>?width=</code>) and JPEGs with unusual colour sampling don't have coefficients it can reuse. Those get decoded and encoded once, at quality 88, to build the base, and from then on they're patched the same way. Animated GIFs use the same idea with their own format: each frame is stored as pre-compressed bands, and only the bands under the text are compressed again.</p>
+
+  <h2>Has this been done before?</h2>
+  <p>Partly. <a href="https://github.com/ImageProcessing-ElectronicPublications/libmodjpeg">libmodjpeg</a> (C) draws overlays onto the DCT coefficients, so only the blocks under the overlay change, and jpegtran can crop and rotate a JPEG losslessly. Both still decode and re-encode the whole Huffman stream every time. What's different here is the base: with a bit offset and DC values saved for every MCU, the untouched parts aren't even decoded. It's also plain JavaScript (about 1,200 lines, no dependencies, no WebAssembly), so it runs on a Cloudflare Worker. I couldn't find anything else that does it this way, but if you know of something, tell me.</p>
+  <p>The code is <a href="https://github.com/TheFilipcom4607/memes/blob/main/worker/src/jpeg.js"><code>worker/src/jpeg.js</code></a>, MIT licensed. The rest of the API is in the same folder.</p>
+
+  <div class="actions"><a class="btn primary" href="/docs">Read the API docs</a><a class="btn" href="/app">Open the editor</a></div>
+
+  <footer>
+    <div>Like it? <a href="https://github.com/TheFilipcom4607/memes" target="_blank" rel="noopener">Star it on GitHub ⭐</a>, it helps other people find it.</div>
+    <a href="./">Home</a> · <a href="/app">Editor</a> · <a href="/docs">API docs</a> · <a href="/how-it-works.md">this page as Markdown</a> · A meme API and generator by <a href="https://thefilip.com">TheFilip</a>.
+  </footer>
+</main>
+
+</body>
+</html>
