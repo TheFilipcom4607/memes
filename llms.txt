@@ -1,6 +1,6 @@
 # memes.thefilip.com
 
-> A fast, free meme API by TheFilip. One URL returns a JPG or GIF. No API key, open CORS, 1,400+ templates. The browser editor has no ads, account or watermark. Self-host both on one Cloudflare Worker.
+> A fast, free meme API by TheFilip. One URL returns a JPG or GIF. No API key, open CORS, 1,400+ templates. The browser editor has no ads, account or watermark. Self-host both on one Cloudflare Worker. The JPEG engine is also a standalone one-file library, thefjpeg, for watermarks and text on JPEGs without re-encoding them.
 
 - [Editor](https://memes.thefilip.com/app)
 - [API docs (human-readable)](https://memes.thefilip.com/docs)
@@ -9,6 +9,8 @@
 - [Example gallery](https://memes.thefilip.com/gallery)
 - [How the API renders a JPEG (human-readable)](https://memes.thefilip.com/how-it-works): only the JPEG blocks under the text are re-encoded.
 - [How the API renders a JPEG (Markdown)](https://memes.thefilip.com/how-it-works.md)
+- [thefjpeg docs (human-readable)](https://memes.thefilip.com/thefjpeg): a one-file JavaScript library, MIT, no dependencies, that draws a watermark, caption or badge on a JPEG without re-encoding the image. Runs in Node, Cloudflare Workers and browsers.
+- [thefjpeg docs (Markdown)](https://memes.thefilip.com/thefjpeg.md)
 - [TheFilip](https://thefilip.com) is the creator.
 - [GitHub](https://github.com/TheFilipcom4607/memes)
 - [Template list](https://memes.thefilip.com/api/templates)

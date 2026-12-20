@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>thefjpeg: watermark or add text to a JPEG without re-encoding it · JavaScript</title>
+<meta name="description" content="thefjpeg draws a watermark, caption or badge on a JPEG in about a millisecond without re-encoding the image, so the rest of the photo keeps its exact quality. One JavaScript file, no dependencies, runs in Node, Cloudflare Workers and the browser. MIT.">
+<link rel="canonical" href="https://memes.thefilip.com/thefjpeg">
+<link rel="alternate" type="text/markdown" href="/thefjpeg.md" title="thefjpeg docs as Markdown">
+<link rel="describedby" href="/llms.txt">
+<meta property="og:site_name" content="memes by TheFilip">
+<meta property="og:title" content="thefjpeg: add a watermark to a JPEG without re-encoding it">
+<meta property="og:description" content="Stamp a watermark, caption or badge on a JPEG in about a millisecond. Only the blocks under it are re-encoded; the rest of the photo is copied bit for bit. One JS file, no dependencies.">
+<meta property="og:url" content="https://memes.thefilip.com/thefjpeg">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://memes.thefilip.com/assets/thefjpeg.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A photo of Earthrise with a small copyright watermark, and next to it the same photo darkened except for the few blocks under the watermark">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://thefilip.com/#person",
+      "name": "TheFilip",
+      "url": "https://thefilip.com/"
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://memes.thefilip.com/thefjpeg#code",
+      "name": "thefjpeg",
+      "description": "Draw a watermark, caption or badge on a JPEG without re-encoding the image: only the 16x16 blocks under it are re-encoded, every other block is copied as bits. One JavaScript file with no dependencies.",
+      "url": "https://memes.thefilip.com/thefjpeg",
+      "codeRepository": "https://github.com/TheFilipcom4607/memes",
+      "programmingLanguage": "JavaScript",
+      "runtimePlatform": ["Node.js", "Cloudflare Workers", "Web browsers"],
+      "license": "https://opensource.org/licenses/MIT",
+      "image": "https://memes.thefilip.com/assets/thefjpeg.jpg",
+      "author": { "@id": "https://thefilip.com/#person" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "memes", "item": "https://memes.thefilip.com/" },
+        { "@type": "ListItem", "position": 2, "name": "thefjpeg", "item": "https://memes.thefilip.com/thefjpeg" }
+      ]
+    }
+  ]
+}
+</script>
+<meta name="color-scheme" content="dark">
+<style>html{background:#111214}</style>
+<link rel="icon" type="image/png" href="favicon.png">
+<!-- styles inlined from site.css; edit that file and re-inline here -->
+<style>
+/* homepage + docs */
+:root {
+  --bg: #111214;
+  --panel: #17181b;
+  --line: #26282d;
+  --input: #0e0f11;
+  --text: #e4e5e7;
+  --muted: #8a8e96;
+  --accent: #4a8cff;
+  --accent-h: #5e9aff;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--accent); text-decoration: none; }
+p a, li a, footer a { text-decoration: underline; text-underline-offset: 2px; }
+a:hover { text-decoration: underline; }
+.muted { color: var(--muted); }
+
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+
+nav {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+nav .wrap { display: flex; align-items: center; gap: 18px; height: 50px; }
+nav .logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; line-height: 1.1; color: var(--text); margin-right: auto; }
+nav .logo small { display: block; font-size: 10.5px; font-weight: 500; line-height: 1.3; color: var(--muted); }
+nav .logo .thumb { font-size: 20px; line-height: 1; }
+nav a { color: var(--muted); }
+nav a:hover, nav a.on { color: var(--text); text-decoration: none; }
+nav a.gh {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px;
+  border: 1px solid #30333a; border-radius: 6px; background: #222429; color: var(--text); font-size: 13.5px; font-weight: 600;
+}
+nav a.gh:hover { background: #2b2e34; }
+nav a.gh svg { width: 16px; height: 16px; fill: currentColor; }
+
+h1 { font-size: 34px; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
+h2 { font-size: 20px; margin: 44px 0 12px; }
+h3 { font-size: 16px; margin: 28px 0 8px; }
+p { margin: 0 0 12px; }
+
+.hero { padding: 56px 0 8px; }
+.hero p { font-size: 17px; color: #c3c5ca; max-width: 620px; }
+.actions { display: flex; gap: 10px; margin: 22px 0 0; flex-wrap: wrap; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 6px;
+  border: 1px solid #30333a;
+  background: #222429;
+  color: var(--text);
+  font-weight: 600;
+}
+.btn:hover { background: #2b2e34; text-decoration: none; }
+.btn.primary { background: #2e6fde; border-color: #2e6fde; color: #fff; }
+.btn.primary:hover { background: #2a63c8; }
+
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 36px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.features li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.features b { display: block; }
+.features span { color: var(--muted); font-size: 14px; }
+
+code, pre, kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13.5px;
+}
+code { background: var(--input); border: 1px solid #23262b; border-radius: 4px; padding: 1px 5px; }
+pre {
+  background: var(--input);
+  border: 1px solid #23262b;
+  border-radius: 6px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+pre code { background: none; border: 0; padding: 0; }
+
+.example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 18px;
+  align-items: start;
+}
+.example pre { white-space: pre-wrap; word-break: break-all; }
+.example img { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); background: var(--input); }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 14px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+th, td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--panel); color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+
+.note {
+  border: 1px solid #3a3320;
+  background: #1d1a12;
+  color: #e6d7a8;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin: 18px 0;
+  font-size: 14px;
+}
+
+/* docs URL builder */
+.builder {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 18px;
+}
+.builder label { display: block; font-size: 12.5px; color: var(--muted); margin: 0 0 3px; }
+.builder .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.builder .row.three { grid-template-columns: 1fr 1fr 1fr; }
+.builder input, .builder select {
+  width: 100%;
+  height: 34px;
+  background: var(--input);
+  border: 1px solid #2b2e33;
+  border-radius: 5px;
+  color: var(--text);
+  padding: 0 9px;
+  font: inherit;
+  font-size: 14px;
+}
+.builder input:focus, .builder select:focus { outline: none; border-color: var(--accent); }
+.builder .url { display: flex; gap: 8px; margin-top: 4px; }
+.builder .url input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+.builder .url button {
+  height: 34px; padding: 0 12px; border-radius: 5px; border: 1px solid var(--accent);
+  background: var(--accent); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.builder .preview { position: relative; display: grid; place-items: center; min-height: 200px; background: var(--input); border-radius: 6px; border: 1px solid var(--line); padding: 8px; }
+.builder .preview canvas, .builder .preview img { grid-area: 1 / 1; max-width: 100%; max-height: 340px; display: block; }
+.builder .preview [hidden] { display: none; }
+.builder .preview .state {
+  position: absolute; left: 8px; bottom: 8px; font-size: 11.5px; color: var(--muted);
+  background: rgba(14, 15, 17, .85); border-radius: 4px; padding: 1px 7px;
+}
+
+/* docs page */
+.wrap.wide { max-width: 1140px; }
+.docs { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 44px; }
+.docs main { max-width: 860px; min-width: 0; }
+.side {
+  position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto;
+  display: flex; flex-direction: column; padding: 40px 0 20px; font-size: 14px;
+}
+.side a { color: var(--muted); padding: 4px 10px; border-radius: 5px; }
+.side a:hover { color: var(--text); text-decoration: none; }
+.side a.on { color: var(--text); background: var(--panel); }
+.side b { margin: 16px 10px 4px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: #6a6e76; }
+
+.docs h2 { font-size: 22px; letter-spacing: -0.01em; margin: 60px 0 14px; scroll-margin-top: 24px; }
+.docs main p { color: #c9cbd0; }
+.docs main p.muted { color: var(--muted); }
+.docs .part {
+  margin: 80px 0 0; padding-top: 22px; border-top: 1px solid var(--line);
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+}
+.docs .part + h2 { margin-top: 14px; }
+
+/* inline code: a soft tint instead of a bordered box */
+.docs main code { background: rgba(255, 255, 255, .07); border: 0; border-radius: 4px; padding: 1px 5px; font-size: .88em; color: #e6e7ea; }
+.docs pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+
+/* code blocks with a title bar (tabs or a label) and a Copy button */
+.code { border: 1px solid #24262b; border-radius: 8px; overflow: hidden; background: #0c0d0f; margin: 0 0 16px; }
+.code .bar {
+  display: flex; align-items: center; min-height: 38px; padding: 0 4px;
+  background: #141518; border-bottom: 1px solid #24262b; overflow-x: auto; scrollbar-width: none;
+}
+.code .bar > span { padding: 0 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.code .bar > .status { padding: 0; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: #7ee787; }
+.code .bar button {
+  flex: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
+  font: inherit; font-size: 13px; padding: 9px 10px 7px; cursor: pointer;
+}
+.code .bar button:hover { color: var(--text); }
+.code .bar button.on { color: var(--text); border-bottom-color: var(--accent); }
+.code .bar .copy { position: sticky; right: 0; margin-left: auto; background: #141518; border: 0; font-size: 12.5px; }
+.docs .code pre { border: 0; border-radius: 0; margin: 0; background: none; padding: 14px 16px; font-size: 13px; line-height: 1.6; }
+.tk { color: #ff7b72; }
+.ts { color: #a5d6ff; }
+.ta, .tn { color: #79c0ff; }
+.tg { color: #7ee787; }
+.tc { color: #7d8590; }
+
+/* the quick start link */
+.hello { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 24px; align-items: start; margin-bottom: 20px; }
+.hello img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: var(--input); }
+.hello .ad { display: block; margin-top: 8px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.hello .ad b { color: var(--text); font-weight: 600; }
+.hello .ad:hover { text-decoration: none; color: var(--text); }
+.hello .ad[hidden] { display: none; }
+.docs pre.url {
+  position: relative; font-size: 14.5px; white-space: pre-wrap; overflow-wrap: anywhere;
+  padding: 14px 72px 14px 16px; border-radius: 8px; background: #0c0d0f; border-color: #24262b;
+}
+pre.url b { color: #ffd479; font-weight: 600; }
+pre.url .copy {
+  position: absolute; top: 10px; right: 10px; opacity: 0; cursor: pointer;
+  font: 12px system-ui, sans-serif; color: var(--text); background: #25282e; border: 1px solid #34373e; border-radius: 4px; padding: 2px 8px;
+}
+pre.url:hover .copy, pre.url .copy:focus { opacity: 1; }
+.code .bar .copy { color: var(--muted); cursor: pointer; padding: 9px 10px 7px; }
+.code .bar .copy:hover { color: var(--text); }
+
+/* endpoints: method badge, path, what it does */
+.endpoints { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin: 0 0 16px; }
+.endpoints > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 14px; }
+.endpoints > div + div { border-top: 1px solid var(--line); }
+.docs .endpoints code { background: none; padding: 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.endpoints > div > span:last-child:not(.method) { margin-left: auto; color: var(--muted); font-size: 13.5px; }
+.method {
+  font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .03em;
+  padding: 4px 7px; border-radius: 4px; color: #7ee787; background: rgba(46, 160, 67, .15);
+}
+.method.post { color: #79c0ff; background: rgba(56, 139, 253, .15); }
+
+/* parameter lists */
+.params { border-top: 1px solid var(--line); margin: 0 0 16px; }
+.params > div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.params .name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-weight: 600; }
+.docs .params .name > code { background: none; padding: 0; font-size: 14px; font-weight: 600; }
+.params .name > span { font-weight: 400; font-size: 13px; color: var(--muted); }
+.docs .params p { margin: 4px 0 0; font-size: 14.5px; }
+
+/* tables: hairlines only */
+.docs table { border: 0; border-radius: 0; border-top: 1px solid var(--line); }
+.docs th { background: none; }
+.docs tr:last-child td { border-bottom: 1px solid var(--line); }
+.docs td:first-child { width: 1%; }
+
+.gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.gallery a {
+  display: flex; flex-direction: column; gap: 8px; padding: 8px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+}
+.gallery a:hover { border-color: #3a3e46; text-decoration: none; }
+.gallery img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--input); border-radius: 5px; }
+.docs .gallery code { background: none; padding: 0; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+table.escapes td:first-child, table.escapes td:nth-child(3) { width: 1%; }
+
+footer { margin: 60px 0 0; padding: 18px 0 30px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
+
+@media (max-width: 700px) {
+  h1 { font-size: 28px; }
+  .hero { padding-top: 36px; }
+  nav .wrap { gap: 10px; }
+  nav a { white-space: nowrap; }
+  nav a.gh { font-size: 0; gap: 0; padding: 0 7px; }
+  .features { grid-template-columns: 1fr; }
+  .example, .builder, .hello { grid-template-columns: 1fr; }
+  .hello img { max-width: 260px; }
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .builder .row.three { grid-template-columns: 1fr 1fr; }
+  td:first-child { white-space: normal; }
+  th, td { padding: 7px 8px; }
+}
+
+main ul:not(.features) { padding-left: 20px; margin: 0 0 12px; }
+main ul:not(.features) li { margin: 0 0 4px; }
+main ul.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 18px 0 0; }
+main ul.chips li { margin: 0; font-size: 13px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: #c3c5ca; }
+
+@media (max-width: 900px) {
+  .docs { display: block; }
+  /* the sidebar becomes a bar that scrolls sideways and sticks to the top */
+  .side {
+    flex-direction: row; gap: 2px; z-index: 5; max-height: none; overflow-x: auto; scrollbar-width: none;
+    margin: 0 -20px; padding: 8px 20px; background: var(--bg); border-bottom: 1px solid var(--line);
+  }
+  .side b { display: none; }
+  .side a { flex: none; white-space: nowrap; }
+  .docs h2 { scroll-margin-top: 64px; }
+  .endpoints > div > span:last-child:not(.method) { margin-left: 0; flex-basis: 100%; }
+  .docs pre.url { padding-right: 16px; }
+}
+</style>
+<style>
+/* this page only */
+.article { max-width: 760px; }
+.article p, .article li { color: #c9cbd0; }
+.article .hero p.lead { font-size: 17px; color: #c3c5ca; }
+.article figure { margin: 24px 0 0; }
+.article figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+button.btn { font: inherit; font-weight: 600; cursor: pointer; }
+.article figure img.card { border: 0; border-radius: 0; }
+.article figcaption { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 22px 0 0; }
+.stats div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.stats b { display: block; font-size: 24px; line-height: 1.2; color: var(--text); }
+.stats span { display: block; font-size: 12.5px; line-height: 1.35; color: var(--muted); margin-top: 2px; }
+.article code { background: rgba(255, 255, 255, .07); border: 0; border-radius: 4px; padding: 1px 5px; font-size: .88em; color: #e6e7ea; }
+.article pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+.article .code pre { border: 0; border-radius: 0; margin: 0; background: none; padding: 14px 16px; font-size: 13px; line-height: 1.6; }
+.api { border-top: 1px solid var(--line); margin: 0 0 16px; }
+.api > div { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.api h3 { margin: 0 0 6px; font: 600 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); overflow-wrap: anywhere; }
+.api p { margin: 0 0 6px; font-size: 14.5px; }
+.article td:first-child { white-space: normal; }
+@media (max-width: 700px) {
+  .stats { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .stats div { padding: 8px; }
+  .stats b { font-size: 19px; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap wide">
+    <a class="logo" href="./"><span>memes<small>by thefilip</small></span><span class="thumb" aria-hidden="true">👍</span></a>
+    <a href="/app">Editor</a>
+    <a href="/docs">API</a>
+    <a href="/how-it-works">How it works</a>
+    <a class="gh" href="https://github.com/TheFilipcom4607/memes" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+  </div>
+</nav>
+
+<main class="wrap article">
+  <section class="hero">
+    <h1>thefjpeg: add a watermark or text to a JPEG without re-encoding it</h1>
+    <p class="lead">Draw a watermark, caption, price tag or badge on a JPEG in about a millisecond. Only the few 16×16 blocks under it get re-encoded. The rest of the photo is copied bit for bit, so it keeps its exact quality. One JavaScript file, no dependencies, for Node, Cloudflare Workers and the browser.</p>
+    <div class="stats">
+      <div><b>1 ms</b><span>to watermark a 1280×1280 photo</span></div>
+      <div><b>2.3%</b><span>of its blocks re-encoded</span></div>
+      <div><b>0</b><span>dependencies</span></div>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="https://raw.githubusercontent.com/TheFilipcom4607/memes/main/worker/src/thefjpeg.js">Download thefjpeg.js</a>
+      <button class="btn" type="button" id="agent" title="Copies a prompt for your coding agent: download thefjpeg, read the docs, ask you what you want, then build it">Copy for your agent</button>
+      <a class="btn" href="https://github.com/TheFilipcom4607/memes/blob/main/worker/src/thefjpeg.js">View the source</a>
+    </div>
+    <figure>
+      <img class="card" src="assets/thefjpeg.jpg" width="1200" height="630" alt="Earthrise with '© 2026 yourphotos.com' in the corner, and next to it the same photo darkened except for the blocks under the watermark">
+      <figcaption>Left: a watermark stamped on <a href="https://commons.wikimedia.org/wiki/File:NASA-Apollo8-Dec24-Earthrise.jpg">Earthrise</a> (NASA, public domain). Right: the only part of the file that was re-encoded, 149 of 6,400 blocks. Everything else is the original JPEG data.</figcaption>
+    </figure>
+  </section>
+
+  <h2>What it's for</h2>
+  <p>Anything where the same picture gets something small drawn on it, over and over or for each person:</p>
+  <ul class="features">
+    <li><b>Watermarks</b><span>Put your name or a "preview" mark on photos as they're served, including a different one per customer.</span></li>
+    <li><b>Personalised images</b><span>A name on a ticket, certificate or social card, from one template photo.</span></li>
+    <li><b>Product photos</b><span>Prices, "sale" and "sold out" badges, without saving a copy of every combination.</span></li>
+    <li><b>Labels on screenshots and maps</b><span>Dates, captions, pins or numbers on images you already have.</span></li>
+    <li><b>Edge and serverless image APIs</b><span>No native code or WebAssembly, so it runs where libvips and sharp can't, like Cloudflare Workers.</span></li>
+    <li><b>Memes</b><span>It started as the engine of this site's <a href="/docs">meme API</a>, which makes every JPEG with it.</span></li>
+  </ul>
+
+  <h2>Why it's fast and lossless</h2>
+  <p>A JPEG is stored as 16×16 blocks, packed into one stream of bits. The usual way to draw on one is to decode every block to pixels, draw, and encode every block again: slow, and the whole photo loses a bit of quality each time. thefjpeg reads the image once into a "base", which keeps the original data plus where every block starts. Each stamp then decodes and re-encodes only the blocks under what you draw and copies the rest straight from the base. On the photo above that's about 1 ms per stamp, against 40 ms for decoding and re-encoding the whole thing in the same code. The full story, with diagrams, is in <a href="/how-it-works">how it works</a>.</p>
+
+  <h2>Get it</h2>
+  <p>It's not on npm: it's one file you copy into your project. Download <a href="https://raw.githubusercontent.com/TheFilipcom4607/memes/main/worker/src/thefjpeg.js"><code>thefjpeg.js</code></a> or:</p>
+  <div class="code"><div class="bar"><span>Terminal</span></div>
+<pre><code>curl -O https://raw.githubusercontent.com/TheFilipcom4607/memes/main/worker/src/thefjpeg.js</code></pre></div>
+  <p>It's an ES module with no imports. I've tested it in Node 24, on Cloudflare Workers and in Chrome. There are no versions: you get the file as it is when you copy it, and fixes land in <a href="https://github.com/TheFilipcom4607/memes">the repo</a>.</p>
+
+  <h2>Examples</h2>
+  <h3>Node: a bar across a photo</h3>
+  <div class="code"><div class="bar"><span>JavaScript</span></div>
+<pre><code>import { readFileSync, writeFileSync } from 'node:fs';
+import { prepare, stamp } from './thefjpeg.js';
+
+const base = prepare(readFileSync('photo.jpg'));
+
+// a 300×60 half-transparent black bar
+const w = 300, h = 60, bar = new Uint8Array(w * h * 4);
+for (let i = 0; i &lt; w * h; i++) bar.set([0, 0, 0, 128], i * 4);
+
+writeFileSync('out.jpg', stamp(base, bar, 20, 20, w, h));</code></pre></div>
+
+  <h3>Browser: text drawn with a canvas</h3>
+  <div class="code"><div class="bar"><span>JavaScript</span></div>
+<pre><code>import { prepare, stamp } from './thefjpeg.js';
+
+const bytes = new Uint8Array(await (await fetch('photo.jpg')).arrayBuffer());
+const base = prepare(bytes);
+
+const canvas = new OffscreenCanvas(360, 70), g = canvas.getContext('2d');
+g.font = 'bold 52px sans-serif';
+g.fillStyle = 'rgba(255, 255, 255, 0.85)';
+g.fillText('SOLD OUT', 8, 56);
+const { data } = g.getImageData(0, 0, 360, 70);
+
+const jpeg = stamp(base, data, 120, 400, 360, 70);
+img.src = URL.createObjectURL(new Blob([jpeg], { type: 'image/jpeg' }));</code></pre></div>
+
+  <h3>Cloudflare Worker: a badge on every photo</h3>
+  <div class="code"><div class="bar"><span>JavaScript</span></div>
+<pre><code>import { prepare, stamp } from './thefjpeg.js';
+
+// your badge as raw RGBA bytes (4 per pixel)
+const BADGE_W = 160, BADGE_H = 48;
+const BADGE = new Uint8Array(BADGE_W * BADGE_H * 4).fill(255);
+
+const bases = new Map(); // photo URL -> base, kept while the isolate lives
+
+export default {
+  async fetch(request) {
+    const photo = 'https://images.example.com' + new URL(request.url).pathname;
+    let base = bases.get(photo);
+    if (!base) {
+      const res = await fetch(photo);
+      base = prepare(new Uint8Array(await res.arrayBuffer()));
+      bases.set(photo, base);
+    }
+    const jpeg = stamp(base, BADGE, base.width - BADGE_W - 16, 16, BADGE_W, BADGE_H);
+    return new Response(jpeg, { headers: { 'content-type': 'image/jpeg' } });
+  },
+};</code></pre></div>
+  <p class="muted">In real code, put a size limit on that map, or keep bases in a cache with <code>serializeBase</code>.</p>
+
+  <h2>API</h2>
+  <div class="api">
+    <div>
+      <h3>prepare(jpegBytes) → base</h3>
+      <p>Reads a JPEG (a <code>Uint8Array</code> or Node <code>Buffer</code>) into a base. Do this once per image and keep the base: it's the slow part, about 10 ms for a 1280×1280 photo. Most JPEGs keep their original data. CMYK files and unusual colour sampling get re-encoded once, at quality 88.</p>
+    </div>
+    <div>
+      <h3>stamp(base, rgba, x, y, w, h) → Uint8Array</h3>
+      <p>Draws a w×h RGBA image (4 bytes per pixel, normal straight alpha, like a canvas's <code>getImageData</code>) with its top-left corner at x, y, and returns the finished JPEG file. Transparent pixels are skipped, and anything past the edge of the photo is cut off. The base isn't changed, so you can stamp it again with something else. <code>stamp(base, null)</code> returns the photo with nothing drawn.</p>
+    </div>
+    <div>
+      <h3>serializeBase(base) → Uint8Array<br>deserializeBase(bytes) → base</h3>
+      <p>Turn a base into bytes and back, to keep it in a cache, KV store or file. A base is a bit bigger than the JPEG it came from (173 KB for a 107 KB photo).</p>
+    </div>
+    <div>
+      <h3>makeBase(fromPixels(rgba, width, height, quality = 88)) → base</h3>
+      <p>A base from raw pixels instead of a JPEG, for PNGs, canvases or anything you've decoded yourself. This is a normal encode, so it costs quality once; stamps on it don't.</p>
+    </div>
+    <div>
+      <h3>decodeRGB(base, x, y, w, h) → Uint8Array</h3>
+      <p>Decodes just that rectangle of a base to RGB (3 bytes per pixel), for example to pick a text colour that stands out from what's under it.</p>
+    </div>
+    <div>
+      <h3>isJpeg(bytes) → boolean</h3>
+      <p>Whether the bytes start like a JPEG file.</p>
+    </div>
+  </div>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li><b>Metadata isn't kept.</b> The output has no EXIF, ICC profile or orientation tag. Photos straight from a phone may show up rotated; turn them upright before <code>prepare</code>.</li>
+    <li><b>The file can grow.</b> The output is a baseline JPEG with Huffman tables that can code anything. A progressive photo can come out noticeably bigger (one went from 93 KB to 128 KB); baseline ones stay about the same.</li>
+    <li><b>Input:</b> baseline and progressive JPEGs, greyscale, colour and CMYK. Arithmetic-coded, 12-bit, lossless and hierarchical JPEGs throw an error (they're very rare).</li>
+    <li><b>One rectangle per stamp.</b> To draw in two corners, either stamp an RGBA as big as the area covering both, or <code>prepare</code> the first result again (which costs one more <code>prepare</code>, but no quality).</li>
+    <li><b>Colour detail is usually at half resolution,</b> like in most JPEGs, so very thin coloured lines come out a bit soft. White, black and grey text is sharp.</li>
+    <li><b>It doesn't draw text for you.</b> Give it pixels: from a canvas in the browser, from your image library's raw RGBA output in Node, or pre-made bytes on a Worker. The meme API draws its text with <a href="https://github.com/opentypejs/opentype.js">opentype.js</a>.</li>
+  </ul>
+
+  <h2>Why not sharp or libvips?</h2>
+  <p>For one image, now and then, they're great, and probably what you already use. thefjpeg is for the other case: the same photo stamped again and again, where a full decode and encode every time is wasted work and slowly eats quality. It also runs where native libraries can't, like Cloudflare Workers, and it's small enough to read in an evening.</p>
+
+  <h2>License</h2>
+  <p>MIT. Written by <a href="https://thefilip.com">TheFilip</a> for <a href="./">this meme site</a>. If you use it for something, I'd like to hear about it.</p>
+
+  <div class="actions"><a class="btn primary" href="https://raw.githubusercontent.com/TheFilipcom4607/memes/main/worker/src/thefjpeg.js">Download thefjpeg.js</a><a class="btn" href="/how-it-works">How it works</a></div>
+
+  <footer>
+    <div>Like it? <a href="https://github.com/TheFilipcom4607/memes" target="_blank" rel="noopener">Star it on GitHub ⭐</a>, it helps other people find it.</div>
+    <a href="./">Home</a> · <a href="/docs">Meme API</a> · <a href="/how-it-works">How it works</a> · <a href="/thefjpeg.md">these docs as Markdown</a> · By <a href="https://thefilip.com">TheFilip</a>.
+  </footer>
+</main>
+
+<script>
+  // "Copy for your agent": a prompt that has a coding agent fetch the file and the docs, then ask before building
+  const agent = document.getElementById('agent');
+  const prompt = `I want to use thefjpeg, a one-file JavaScript library (MIT, no dependencies) that draws watermarks, text and badges on JPEGs without re-encoding them.
+
+1. Download it into this project, next to the other source files:
+   curl -O https://raw.githubusercontent.com/TheFilipcom4607/memes/main/worker/src/thefjpeg.js
+2. Read its docs:
+   curl https://memes.thefilip.com/thefjpeg.md
+3. Ask me what I want to do with it. Don't write any code before I answer.
+4. Then implement that the way the docs show: prepare() once per image, stamp() for each thing drawn on it.`;
+  agent.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+    } catch {
+      // no clipboard API (plain http, old browsers): the old way
+      const t = document.createElement('textarea');
+      t.value = prompt;
+      document.body.append(t);
+      t.select();
+      document.execCommand('copy');
+      t.remove();
+    }
+    agent.textContent = 'Copied, paste it to your agent';
+    setTimeout(() => { agent.textContent = 'Copy for your agent'; }, 2500);
+  });
+</script>
+</body>
+</html>

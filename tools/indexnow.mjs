@@ -11,7 +11,7 @@
 const host = "https://memes.thefilip.com";
 const key = "18f26cd712781b579c891671c8033a49";
 
-const urls = ["/", "/docs", "/app", "/docs.md", "/how-it-works", "/how-it-works.md"].map((path) => host + path);
+const urls = ["/", "/docs", "/app", "/docs.md", "/how-it-works", "/how-it-works.md", "/thefjpeg", "/thefjpeg.md"].map((path) => host + path);
 
 if (process.argv.includes("--dry-run")) {
 	console.log(urls.join("\n"));

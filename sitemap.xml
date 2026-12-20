@@ -21,6 +21,11 @@
     <image:image><image:loc>https://memes.thefilip.com/assets/how-it-works.gif</image:loc></image:image>
   </url>
   <url>
+    <loc>https://memes.thefilip.com/thefjpeg</loc>
+    <lastmod>2026-12-20</lastmod>
+    <image:image><image:loc>https://memes.thefilip.com/assets/thefjpeg.jpg</image:loc></image:image>
+  </url>
+  <url>
     <loc>https://memes.thefilip.com/gallery</loc>
     <lastmod>2026-12-20</lastmod>
     <image:image><image:loc>https://memes.thefilip.com/api/images/this-is-where-i-d-put-my-trophy-if-i-had-one/this_is_where_i_would_put_my_domain_for_this_project/if_i_had_one.jpg</image:loc></image:image>

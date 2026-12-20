@@ -480,14 +480,24 @@ main ul.chips li { margin: 0; font-size: 13px; padding: 3px 10px; border: 1px so
   <p>PNG and GIF templates, resized output (<code>?width=</code>) and JPEGs with unusual colour sampling don't have coefficients it can reuse. Those get decoded and encoded once, at quality 88, to build the base, and from then on they're patched the same way. Animated GIFs use the same idea with their own format: each frame is stored as pre-compressed bands, and only the bands under the text are compressed again.</p>
 
   <h2>Has this been done before?</h2>
-  <p>Partly. <a href="https://github.com/ImageProcessing-ElectronicPublications/libmodjpeg">libmodjpeg</a> (C) draws overlays onto the DCT coefficients, so only the blocks under the overlay change, and jpegtran can crop and rotate a JPEG losslessly. Both still decode and re-encode the whole Huffman stream every time. What's different here is the base: with a bit offset and DC values saved for every MCU, the untouched parts aren't even decoded. It's also plain JavaScript (about 1,200 lines, no dependencies, no WebAssembly), so it runs on a Cloudflare Worker. I couldn't find anything else that does it this way, but if you know of something, tell me.</p>
-  <p>The code is <a href="https://github.com/TheFilipcom4607/memes/blob/main/worker/src/jpeg.js"><code>worker/src/jpeg.js</code></a>, MIT licensed. The rest of the API is in the same folder.</p>
+  <p>Partly. <a href="https://github.com/ImageProcessing-ElectronicPublications/libmodjpeg">libmodjpeg</a> (C) draws overlays onto the DCT coefficients, so only the blocks under the overlay change, and jpegtran can crop and rotate a JPEG losslessly. Both still decode and re-encode the whole Huffman stream every time. What's different here is the base: with a bit offset and DC values saved for every MCU, the untouched parts aren't even decoded. It's also plain JavaScript (about 1,250 lines, no dependencies, no WebAssembly), so it runs on a Cloudflare Worker. I couldn't find anything else that does it this way, but if you know of something, tell me.</p>
+  <h2 id="use-it-yourself">Use it yourself</h2>
+  <p>It's one file, <a href="https://github.com/TheFilipcom4607/memes/blob/main/worker/src/thefjpeg.js"><code>thefjpeg.js</code></a>, MIT licensed, with no dependencies. It's plain JavaScript with no imports, so it should run anywhere; I use it in Node and on Cloudflare Workers. Copy it into your project and:</p>
+<pre><code>import { prepare, stamp } from './thefjpeg.js';
+
+// once per image: about 12 ms for 1200×1200
+const base = prepare(jpegBytes);
+
+// about 1 ms: JPEG bytes with rgba drawn at x, y
+const out = stamp(base, rgba, x, y, w, h);</code></pre>
+  <p><code>jpegBytes</code> is a JPEG file as a <code>Uint8Array</code>. <code>rgba</code> is a w×h image, 4 bytes per pixel with normal alpha, like what a canvas's <code>getImageData</code> gives you. Keep the base and stamp it as often as you like; <code>serializeBase</code> and <code>deserializeBase</code> turn it into bytes and back if you want to cache it.</p>
+  <p>It's good for anything where the same picture gets something small drawn on it over and over: watermarks, captions, badges, a "sold out" sticker on a product photo. It's not an npm package, so there are no versions or updates. You get the file as it is when you copy it, and fixes land in <a href="https://github.com/TheFilipcom4607/memes">this repo</a>. The full docs, with examples for Node, the browser and Workers, are at <a href="/thefjpeg">thefjpeg</a>.</p>
 
   <div class="actions"><a class="btn primary" href="/docs">Read the API docs</a><a class="btn" href="/app">Open the editor</a></div>
 
   <footer>
     <div>Like it? <a href="https://github.com/TheFilipcom4607/memes" target="_blank" rel="noopener">Star it on GitHub ⭐</a>, it helps other people find it.</div>
-    <a href="./">Home</a> · <a href="/app">Editor</a> · <a href="/docs">API docs</a> · <a href="/how-it-works.md">this page as Markdown</a> · A meme API and generator by <a href="https://thefilip.com">TheFilip</a>.
+    <a href="./">Home</a> · <a href="/app">Editor</a> · <a href="/docs">API docs</a> · <a href="/thefjpeg">thefjpeg</a> · <a href="/how-it-works.md">this page as Markdown</a> · A meme API and generator by <a href="https://thefilip.com">TheFilip</a>.
   </footer>
 </main>
 

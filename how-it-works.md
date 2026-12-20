@@ -73,6 +73,22 @@ PNG and GIF templates, resized output (`?width=`) and JPEGs with unusual colour 
 
 ## Has this been done before?
 
-Partly. [libmodjpeg](https://github.com/ImageProcessing-ElectronicPublications/libmodjpeg) (C) draws overlays onto the DCT coefficients, so only the blocks under the overlay change, and jpegtran can crop and rotate a JPEG losslessly. Both still decode and re-encode the whole Huffman stream every time. What's different here is the base: with a bit offset and DC values saved for every MCU, the untouched parts aren't even decoded. It's also plain JavaScript (about 1,200 lines, no dependencies, no WebAssembly), so it runs on a Cloudflare Worker. I couldn't find anything else that does it this way, but if you know of something, tell me.
+Partly. [libmodjpeg](https://github.com/ImageProcessing-ElectronicPublications/libmodjpeg) (C) draws overlays onto the DCT coefficients, so only the blocks under the overlay change, and jpegtran can crop and rotate a JPEG losslessly. Both still decode and re-encode the whole Huffman stream every time. What's different here is the base: with a bit offset and DC values saved for every MCU, the untouched parts aren't even decoded. It's also plain JavaScript (about 1,250 lines, no dependencies, no WebAssembly), so it runs on a Cloudflare Worker. I couldn't find anything else that does it this way, but if you know of something, tell me.
 
-The code is [`worker/src/jpeg.js`](https://github.com/TheFilipcom4607/memes/blob/main/worker/src/jpeg.js), MIT licensed. The rest of the API is in the same folder.
+## Use it yourself
+
+It's one file, [`thefjpeg.js`](https://github.com/TheFilipcom4607/memes/blob/main/worker/src/thefjpeg.js), MIT licensed, with no dependencies. It's plain JavaScript with no imports, so it should run anywhere; I use it in Node and on Cloudflare Workers. Copy it into your project and:
+
+```js
+import { prepare, stamp } from './thefjpeg.js';
+
+// once per image: about 12 ms for 1200×1200
+const base = prepare(jpegBytes);
+
+// about 1 ms: JPEG bytes with rgba drawn at x, y
+const out = stamp(base, rgba, x, y, w, h);
+```
+
+`jpegBytes` is a JPEG file as a `Uint8Array`. `rgba` is a w×h image, 4 bytes per pixel with normal alpha, like what a canvas's `getImageData` gives you. Keep the base and stamp it as often as you like; `serializeBase` and `deserializeBase` turn it into bytes and back if you want to cache it.
+
+It's good for anything where the same picture gets something small drawn on it over and over: watermarks, captions, badges, a "sold out" sticker on a product photo. It's not an npm package, so there are no versions or updates. You get the file as it is when you copy it, and fixes land in [this repo](https://github.com/TheFilipcom4607/memes). The full docs, with examples for Node, the browser and Workers, are at <https://memes.thefilip.com/thefjpeg.md>.
