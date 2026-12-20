@@ -106,7 +106,7 @@ The API never decodes or encodes a whole image per request. Each template is pre
 
 Text is drawn straight from glyph outlines ([opentype.js](https://github.com/opentypejs/opentype.js) parses the fonts) into those blocks (`worker/src/text.js`): an exact-area fill, and the outline as the shape grown by half its width, measured per pixel. Anton (for Impact) and Arimo (for Arial) ship with the Worker; other fonts load from Fontsource, and characters a font doesn't have, like Cyrillic or Greek, fall back to Noto Sans, emoji to monochrome Noto Emoji. There is no WebAssembly and nothing else to install.
 
-`npm test` in `worker/` runs the API in Node without a server and writes sample images to `test-out/`.
+`npm test` in `worker/` checks the shared meme logic (`core.js`), the Worker's routing and edge cache, and runs the API in Node without a server, writing sample images to `test-out/`. It needs the network, since template images load live.
 
 ### Updating the templates
 
@@ -130,3 +130,7 @@ The docs' random quick start memes and the gallery page (`/gallery`) both come f
 ```sh
 node tools/build_gallery.js
 ```
+
+## License
+
+The code is [MIT](LICENSE). The template images belong to their owners and come from memegen and imgflip, and the fonts keep their own licenses.

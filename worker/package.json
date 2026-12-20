@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node test/render.test.js"
+    "test": "node test/core.test.js && node test/index.test.js && node test/render.test.js"
   },
   "dependencies": {
     "opentype.js": "^1.3.4"
